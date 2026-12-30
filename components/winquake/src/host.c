@@ -23,6 +23,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "quakedef.h"
 #include "r_local.h"
+/* QBox change:
+ * EN: Time measurement: board_time_us().
+ * PL: Pomiar czasu: board_time_us(). */
 #include "board.h"
 
 /*
@@ -254,6 +257,9 @@ void Host_WriteConfiguration (void)
 // config.cfg cvars
 	if (host_initialized & !isDedicated)
 	{
+		/* QBox change:
+		 * EN: config.cfg is in config/, in the original directly in the game directory.
+		 * PL: config.cfg jest w config/, w oryginale bezpośrednio w katalogu gry. */
 		f = fopen (va("%s/"CONFIG_DIR"/config.cfg",com_gamedir), "w");
 		if (!f)
 		{
@@ -633,12 +639,16 @@ Host_Frame
 Runs all active servers
 ==================
 */
-// do diagnostyki w port/sys_esp32.c: czas w us, stale rosnie
+/* QBox change:
+ * EN: Times for the diagnostics in port/sys_esp32.c: game logic, drawing, sound. In microseconds, they
+ *     only grow.
+ * PL: Czasy do diagnostyki w port/sys_esp32.c: logika gry, rysowanie, dźwięk. W mikrosekundach, tylko
+ *     rosną. */
 unsigned	diag_logic_us, diag_video_us, diag_sound_us;
 
 void _Host_Frame (float time)
 {
-	unsigned			t0, t1, t2;
+	unsigned			t0, t1, t2;		// QBox change, EN: times for the diagnostics PL: czasy do diagnostyki
 	static double		time1 = 0;
 	static double		time2 = 0;
 	static double		time3 = 0;
@@ -734,6 +744,9 @@ void _Host_Frame (float time)
 					pass1+pass2+pass3, pass1, pass2, pass3);
 	}
 	
+	/* QBox change:
+	 * EN: Adds the times of this frame to the counters.
+	 * PL: Dodaje czasy tej klatki do liczników. */
 	diag_logic_us += t1 - t0;
 	diag_video_us += t2 - t1;
 	diag_sound_us += (unsigned)board_time_us () - t2;

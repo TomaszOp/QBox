@@ -209,6 +209,9 @@ qboolean R_AliasCheckBBox (void)
 		if (viewpts[i].flags & ALIAS_Z_CLIP)
 			continue;
 
+		/* QBox change:
+		 * EN: 1/x is computed by the FPU (R_Recip) instead of a slow software division.
+		 * PL: 1/x liczy FPU (R_Recip) zamiast wolnego programowego dzielenia. */
 		zi = R_Recip (viewaux[i].fv[2]);
 
 	// FIXME: do with chop mode in ASM, or convert to float
@@ -469,6 +472,9 @@ void R_AliasTransformAndProjectFinalVerts (finalvert_t *fv, stvert_t *pstverts)
 	for (i=0 ; i<r_anumverts ; i++, fv++, pverts++, pstverts++)
 	{
 	// transform and project
+		/* QBox change:
+		 * EN: 1/x is computed by the FPU (R_Recip) instead of a slow software division.
+		 * PL: 1/x liczy FPU (R_Recip) zamiast wolnego programowego dzielenia. */
 		zi = R_Recip (DotProduct(pverts->v, aliastransform[2]) +
 				aliastransform[2][3]);
 
@@ -518,6 +524,9 @@ void R_AliasProjectFinalVert (finalvert_t *fv, auxvert_t *av)
 	float	zi;
 
 // project points
+	/* QBox change:
+	 * EN: 1/x is computed by the FPU (R_Recip) instead of a slow software division.
+	 * PL: 1/x liczy FPU (R_Recip) zamiast wolnego programowego dzielenia. */
 	zi = R_Recip (av->fv[2]);
 
 	fv->v[5] = zi * ziscale;

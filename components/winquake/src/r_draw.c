@@ -108,6 +108,9 @@ void R_EmitEdge (mvertex_t *pv0, mvertex_t *pv1)
 		if (transformed[2] < NEAR_CLIP)
 			transformed[2] = NEAR_CLIP;
 	
+		/* QBox change:
+		 * EN: 1/x is computed by the FPU (R_Recip) instead of a slow software division.
+		 * PL: 1/x liczy FPU (R_Recip) zamiast wolnego programowego dzielenia. */
 		lzi0 = R_Recip (transformed[2]);
 	
 	// FIXME: build x/yscale into transform?
@@ -137,6 +140,9 @@ void R_EmitEdge (mvertex_t *pv0, mvertex_t *pv1)
 	if (transformed[2] < NEAR_CLIP)
 		transformed[2] = NEAR_CLIP;
 
+	/* QBox change:
+	 * EN: 1/x is computed by the FPU (R_Recip) instead of a slow software division.
+	 * PL: 1/x liczy FPU (R_Recip) zamiast wolnego programowego dzielenia. */
 	r_lzi1 = R_Recip (transformed[2]);
 
 	scale = xscale * r_lzi1;
@@ -837,6 +843,9 @@ void R_RenderPoly (msurface_t *fa, int clipflags)
 		if (transformed[2] < NEAR_CLIP)
 			transformed[2] = NEAR_CLIP;
 
+		/* QBox change:
+		 * EN: 1/x is computed by the FPU (R_Recip) instead of a slow software division.
+		 * PL: 1/x liczy FPU (R_Recip) zamiast wolnego programowego dzielenia. */
 		lzi = R_Recip (transformed[2]);
 
 		if (lzi > r_nearzi)	// for mipmap finding

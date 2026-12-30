@@ -34,11 +34,17 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 //define	PARANOID			// speed sapping error checking
 
-#define	SAVE_DIR	"save"		// podkatalogi w MAIN_DIR: zapisy gry i ustawienia
+/* QBox change:
+ * EN: Subdirectories of MAIN_DIR: saved games and settings.
+ * PL: Podkatalogi w MAIN_DIR: zapisy gry i ustawienia. */
+#define	SAVE_DIR	"save"
 #define	CONFIG_DIR	"config"
 
+/* QBox change:
+ * EN: The directory on the SD card comes from include/config.h, in the original it is "id1".
+ * PL: Katalog na karcie SD pochodzi z include/config.h, w oryginale to "id1". */
 #ifdef QUAKE2
-#define	GAMENAME	MAIN_DIR	// katalog na karcie SD z include/config.h, oryginalnie "id1"
+#define	GAMENAME	MAIN_DIR
 #else
 #define	GAMENAME	MAIN_DIR
 #endif
@@ -312,6 +318,9 @@ void Host_ClearMemory (void);
 void Host_ServerFrame (void);
 void Host_InitCommands (void);
 void Host_Init (quakeparms_t *parms);
+/* QBox change:
+ * EN: Declaration of a function from host.c, called by menu.c.
+ * PL: Deklaracja funkcji z host.c, którą woła menu.c. */
 void Host_WriteConfiguration (void);
 void Host_Shutdown(void);
 void Host_Error (char *error, ...);

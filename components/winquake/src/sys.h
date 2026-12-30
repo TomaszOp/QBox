@@ -38,7 +38,13 @@ int Sys_FileWrite (int handle, void *data, int count);
 int	Sys_FileTime (char *path);
 void Sys_mkdir (char *path);
 
-// tworzy podkatalogi SAVE_DIR i CONFIG_DIR, jesli ich nie ma
+/** QBox change: new function.
+ * @brief EN: Creates the SAVE_DIR and CONFIG_DIR subdirectories if they are missing.
+ *        PL: Tworzy podkatalogi SAVE_DIR i CONFIG_DIR, jeśli ich nie ma.
+ *
+ * @param dir EN: Game directory.
+ *            PL: Katalog gry.
+ */
 void Sys_PrepareGameDir (char *dir);
 
 //

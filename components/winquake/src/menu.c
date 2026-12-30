@@ -456,6 +456,9 @@ void M_ScanSaves (void)
 	{
 		strcpy (m_filenames[i], "--- UNUSED SLOT ---");
 		loadable[i] = false;
+		/* QBox change:
+		 * EN: Saved games are in save/.
+		 * PL: Zapisy gry są w save/. */
 		sprintf (name, "%s/"SAVE_DIR"/s%i.sav", com_gamedir, i);
 		f = fopen (name, "r");
 		if (!f)
@@ -1243,7 +1246,10 @@ void M_Options_Key (int k)
 	switch (k)
 	{
 	case K_ESCAPE:
-		// Plytke wylacza sie z pradu, bez wyjscia z gry, wiec opcje zapisujemy od razu
+		/* QBox change:
+		 * EN: The board is turned off by cutting the power, without leaving the game, so the options are saved at
+		 *     once.
+		 * PL: Płytkę wyłącza się z prądu, bez wyjścia z gry, więc opcje zapisujemy od razu. */
 		Host_WriteConfiguration ();
 		M_Menu_Main_f ();
 		break;

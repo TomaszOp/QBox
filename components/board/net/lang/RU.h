@@ -1,7 +1,7 @@
 /**
- * @file
- * @brief Texts of the web page in Russian. PL.h describes the format. \n
- *        Napisy strony WWW po rosyjsku. Opis formatu jest w PL.h.
+ * @file RU.h
+ * @brief EN: Texts of the web page in Russian. PL.h describes the format.
+ *        PL: Napisy strony WWW po rosyjsku. Opis formatu jest w PL.h.
  */
 
 R"JSON({

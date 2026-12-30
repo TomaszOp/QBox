@@ -1,5 +1,13 @@
-// Zasilanie z baterii (plytka Waveshare): przycisk PWR wlacza plytke tylko na czas trzymania,
-// potem zasilanie podtrzymuje program przez POWER_PIN_HOLD. Tak samo robia przyklady Waveshare.
+/**
+ * @file power.c
+ * @brief EN: Battery power of the Waveshare board.
+ *        PL: Zasilanie płytki Waveshare z baterii.
+ *
+ * EN: The PWR button turns the board on only while it is held. After that the program keeps the power on
+ *     with POWER_PIN_HOLD, as the Waveshare examples do.
+ * PL: Przycisk PWR włącza płytkę tylko na czas trzymania. Potem zasilanie podtrzymuje program przez
+ *     POWER_PIN_HOLD, tak jak w przykładach Waveshare.
+ */
 
 #include <stdbool.h>
 
@@ -27,7 +35,11 @@ void power_init(void)
 
 void power_check(void)
 {
-    static bool ready;          // przycisk puszczono po wlaczeniu plytki
+    /** EN: true = the button has been released after turning the board on.
+     *  PL: true = przycisk puszczono po włączeniu płytki. */
+    static bool ready;
+    /** EN: Time when the button was pressed, in microseconds, 0 = not pressed.
+     *  PL: Czas wciśnięcia przycisku, w mikrosekundach, 0 = niewciśnięty. */
     static int64_t pressed_at;
 
     if (gpio_get_level(POWER_PIN_BUTTON) != 0) {
@@ -37,13 +49,15 @@ void power_check(void)
         pressed_at = esp_timer_get_time();
     } else if (ready && esp_timer_get_time() - pressed_at > POWER_OFF_MS * 1000LL) {
         ESP_LOGW("power", "Wylaczanie zasilania z baterii");
-        gpio_set_level(POWER_PIN_HOLD, 0);      // plytka zgasnie po puszczeniu przycisku
+        gpio_set_level(POWER_PIN_HOLD, 0);      // EN: goes off when the button is released PL: zgaśnie po puszczeniu przycisku
         ready = false;
     }
 }
 
 #else
 
+// EN: Boards without battery power do not need these functions.
+// PL: Płytki bez zasilania z baterii nie potrzebują tych funkcji.
 void power_init(void)
 {
 }

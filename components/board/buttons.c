@@ -1,7 +1,7 @@
 /**
- * @file
- * @brief Reading of physical buttons with contact debouncing. \n
- *        Odczyt fizycznych przycisków z eliminacją drgań styków.
+ * @file buttons.c
+ * @brief EN: Reading of physical buttons with contact debouncing.
+ *        PL: Odczyt fizycznych przycisków z eliminacją drgań styków.
  */
 
 #include "board.h"
@@ -13,16 +13,16 @@
 #include "esp_rom_sys.h"
 #include "esp_timer.h"
 
-/// @brief Name of this module in the log. \n
-/// Nazwa tego modułu w logu.
+/** EN: Name of this module in the log.
+ *  PL: Nazwa tego modułu w logu. */
 static const char *TAG = "buttons";
 
-/// @brief After a change the button is ignored for this long, in microseconds (contact bounce). \n
-/// Tyle mikrosekund po zmianie stanu przycisk jest ignorowany (drgania styków).
+/** EN: After a change the button is ignored for this long, in microseconds (contact bounce).
+ *  PL: Tyle mikrosekund po zmianie stanu przycisk jest ignorowany (drgania styków). */
 #define DEBOUNCE_US     15000
 
-/// @brief GPIO number of each button, -1 = no button. \n
-/// Numer GPIO każdego przycisku, -1 = brak przycisku.
+/** EN: GPIO number of each button, -1 = no button.
+ *  PL: Numer GPIO każdego przycisku, -1 = brak przycisku. */
 static const int8_t pins[BTN_COUNT] = {
     [BTN_UP] = BTN_PIN_UP,
     [BTN_DOWN] = BTN_PIN_DOWN,
@@ -36,15 +36,16 @@ static const int8_t pins[BTN_COUNT] = {
     [BTN_STRAFE_R] = BTN_PIN_STRAFE_R,
     [BTN_STRAFE_L] = BTN_PIN_STRAFE_L,
     [BTN_MENU] = BTN_PIN_MENU,
-    [BTN_SWIM_DOWN] = -1,         // STRAFE i JUMP razem
-    // Te sa tylko na stronie WWW.
+    [BTN_SWIM_DOWN] = -1,         // EN: STRAFE and JUMP together PL: STRAFE i JUMP razem
+    // EN: These exist only on the web page.
+    // PL: Te są tylko na stronie WWW.
     [BTN_PREV_WEAPON] = -1,
     [BTN_LOOK_UP] = -1,
     [BTN_LOOK_DOWN] = -1,
 };
 
-/// @brief Button names for the log. \n
-/// Nazwy przycisków do logu.
+/** EN: Button names for the log.
+ *  PL: Nazwy przycisków do logu. */
 static const char *const names[BTN_COUNT] = {
     [BTN_UP] = "UP",
     [BTN_DOWN] = "DOWN",
@@ -79,8 +80,10 @@ esp_err_t buttons_init(void)
     ESP_RETURN_ON_ERROR(gpio_config(&config), TAG, "GPIO");
     ESP_LOGI(TAG, "%d buttons enabled", count);
 
-    // Chwila na podciagniecie pinow. Przycisk wcisniety juz teraz to zwykle
-    // zwarcie do masy albo pin zajety przez cos innego.
+    // EN: Give the pull-ups a moment. A button pressed already now usually means a short to ground or a pin
+    //     used by something else.
+    // PL: Chwila na podciągnięcie pinów. Przycisk wciśnięty już teraz to zwykle zwarcie do masy albo pin
+    //     zajęty przez coś innego.
     esp_rom_delay_us(100);
     for (int i = 0; i < BTN_COUNT; i++) {
         if (pins[i] >= 0 && gpio_get_level(pins[i]) == 0) {
@@ -92,7 +95,11 @@ esp_err_t buttons_init(void)
 
 uint32_t buttons_read(void)
 {
+    /** EN: Debounced button mask, bit n = button n is pressed.
+     *  PL: Maska przycisków po eliminacji drgań, bit n = przycisk n wciśnięty. */
     static uint32_t state;
+    /** EN: Time of the last change of each button, in microseconds.
+     *  PL: Czas ostatniej zmiany każdego przycisku, w mikrosekundach. */
     static int64_t changed_at[BTN_COUNT];
     int64_t now = esp_timer_get_time();
 
@@ -106,7 +113,8 @@ uint32_t buttons_read(void)
             changed_at[i] = now;
         }
     }
-    // Plywanie w dol nie ma wlasnego przycisku, zastepuje go STRAFE razem z JUMP.
+    // EN: Swimming down has no button of its own, STRAFE with JUMP replaces it.
+    // PL: Pływanie w dół nie ma własnego przycisku, zastępuje go STRAFE razem z JUMP.
     const uint32_t down = 1u << BTN_STRAFE | 1u << BTN_JUMP;
     if ((state & down) == down) {
         return (state & ~down) | 1u << BTN_SWIM_DOWN;

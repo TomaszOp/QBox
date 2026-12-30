@@ -139,6 +139,16 @@ void R_TransformPlane (mplane_t *p, float *normal, float *dist);
 void R_TransformFrustum (void);
 void R_SetSkyFrame (void);
 void R_DrawSurfaceBlock16 (void);
+/** QBox change: new function.
+ * @brief EN: Checks whether any dynamic light brightens at least one point of the light grid of a wall.
+ *        PL: Sprawdza, czy któreś światło dynamiczne rozjaśnia choć jeden punkt siatki oświetlenia
+ *            ściany.
+ *
+ * @param surf EN: Wall marked by R_MarkLights in this frame.
+ *             PL: Ściana oznaczona w tej klatce przez R_MarkLights.
+ * @return EN: true when the wall has to be lit again.
+ *         PL: true, gdy ścianę trzeba oświetlić od nowa.
+ */
 qboolean R_DynamicLightReaches (msurface_t *surf);
 void R_DrawSurfaceBlock8 (void);
 texture_t *R_TextureAnimation (texture_t *base);

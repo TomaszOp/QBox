@@ -1,12 +1,11 @@
 /**
- * @file
- * @brief Wi-Fi control: connecting, own network and settings in NVS. \n
- *        Obsługa Wi-Fi: łączenie, własna sieć i ustawienia w NVS.
+ * @file wifi.c
+ * @brief EN: Wi-Fi control: connecting, own network and settings in NVS.
+ *        PL: Obsługa Wi-Fi: łączenie, własna sieć i ustawienia w NVS.
  *
- * The network is switched only in the ESP-IDF event loop, so other tasks send events to it.
- *
- * Sieć jest przełączana tylko w pętli zdarzeń ESP-IDF, dlatego inne zadania wysyłają do niej
- * zdarzenia.
+ * EN: The network is switched only in the ESP-IDF event loop, so other tasks send events to it.
+ * PL: Sieć jest przełączana tylko w pętli zdarzeń ESP-IDF, dlatego inne zadania wysyłają do niej
+ *     zdarzenia.
  */
 
 #include "wifi.h"
@@ -25,16 +24,16 @@
 #include "nvs.h"
 #include "nvs_flash.h"
 
-/// @brief After this many microseconds without a connection the ESP32 creates its own network. \n
-/// Po tylu mikrosekundach bez połączenia ESP32 tworzy własną sieć.
+/** EN: After this many microseconds without a connection the ESP32 creates its own network.
+ *  PL: Po tylu mikrosekundach bez połączenia ESP32 tworzy własną sieć. */
 #define CONNECT_TIMEOUT_US  (15 * 1000 * 1000)
 
-/// @brief How often the connection is checked, in microseconds. \n
-/// Co ile mikrosekund sprawdzane jest połączenie.
+/** EN: How often the connection is checked, in microseconds.
+ *  PL: Co ile mikrosekund sprawdzane jest połączenie. */
 #define TICK_US             (1000 * 1000)
 
-/// @brief Checks at compile time that a password is empty or has 8-63 characters. \n
-/// Sprawdza przy kompilacji, czy hasło jest puste albo ma 8-63 znaki.
+/** EN: Checks at compile time that a password is empty or has 8-63 characters.
+ *  PL: Sprawdza przy kompilacji, czy hasło jest puste albo ma 8-63 znaki. */
 #define PASSWORD_OK(p)      (sizeof(p) == 1 || (sizeof(p) >= 9 && sizeof(p) <= 64))
 _Static_assert(PASSWORD_OK(WIFI_PASSWORD), "WIFI_PASSWORD: 8-63 characters or empty");
 _Static_assert(PASSWORD_OK(WIFI_OWN_PASSWORD), "WIFI_OWN_PASSWORD: 8-63 characters or empty");
@@ -42,83 +41,82 @@ _Static_assert(sizeof(WIFI_SSID) <= 33, "WIFI_SSID: at most 32 characters");
 _Static_assert(sizeof(WIFI_DEVICE_NAME) >= 2 && sizeof(WIFI_DEVICE_NAME) <= 33, "WIFI_DEVICE_NAME: 1-32 characters");
 _Static_assert(sizeof(WIFI_OWN_SSID) >= 2 && sizeof(WIFI_OWN_SSID) <= 33, "WIFI_OWN_SSID: 1-32 characters");
 
-/// @brief Name of this module in the log. \n
-/// Nazwa tego modułu w logu.
+/** EN: Name of this module in the log.
+ *  PL: Nazwa tego modułu w logu. */
 static const char *TAG = "wifi";
 
-/// @brief Event group of this module. \n
-/// Grupa zdarzeń tego modułu.
+/** EN: Event group of this module.
+ *  PL: Grupa zdarzeń tego modułu. */
 ESP_EVENT_DEFINE_BASE(GAME_WIFI);
 
-/// @brief Events of the GAME_WIFI group. \n
-/// Zdarzenia grupy GAME_WIFI.
+/** EN: Events of the GAME_WIFI group.
+ *  PL: Zdarzenia grupy GAME_WIFI. */
 enum {
-    /// @brief Switch to new settings. \n
-    /// Przejście na nowe ustawienia.
+    /** EN: Switch to new settings.
+     *  PL: Przejście na nowe ustawienia. */
     EVENT_APPLY,
-    /// @brief Periodic connection check. \n
-    /// Okresowe sprawdzenie połączenia.
+    /** EN: Periodic connection check.
+     *  PL: Okresowe sprawdzenie połączenia. */
     EVENT_TICK
 };
 
-/// @brief Settings record in NVS. \n
-/// Zapis ustawień w NVS.
+/** EN: Settings record in NVS.
+ *  PL: Zapis ustawień w NVS. */
 typedef struct {
-    /// @brief Checksum of the config.h values. Shows whether config.h has changed since the
-    /// settings were saved. \n
-    /// Suma kontrolna wartości z config.h. Pozwala wykryć, że config.h zmienił się po zapisie.
+    /** EN: Checksum of the config.h values. Shows whether config.h has changed since the settings were saved.
+     *  PL: Suma kontrolna wartości z config.h. Pozwala wykryć, że config.h zmienił się po zapisie. */
     uint32_t defaults_crc;
-    /// @brief Settings from the page. \n
-    /// Ustawienia ze strony.
+    /** EN: Settings from the page.
+     *  PL: Ustawienia ze strony. */
     wifi_settings_t settings;
 } stored_t;
 
-/// @brief Current settings, changed only by the web server. \n
-/// Bieżące ustawienia, zmienia je tylko serwer WWW.
+/** EN: Current settings, changed only by the web server.
+ *  PL: Bieżące ustawienia, zmienia je tylko serwer WWW. */
 static wifi_settings_t settings;
 
-/// @brief Network interface for the home network. \n
-/// Interfejs sieciowy dla sieci domowej.
+/** EN: Network interface for the home network.
+ *  PL: Interfejs sieciowy dla sieci domowej. */
 static esp_netif_t *sta_netif;
 
-/// @brief Network interface for the own network. \n
-/// Interfejs sieciowy dla własnej sieci.
+/** EN: Network interface for the own network.
+ *  PL: Interfejs sieciowy dla własnej sieci. */
 static esp_netif_t *ap_netif;
 
-/// @brief Settings in use. This variable and the ones below are used only in the event loop. \n
-/// Używane ustawienia. Tej zmiennej i kolejnych używa tylko pętla zdarzeń.
+/** EN: Settings in use. This variable and the ones below are used only in the event loop.
+ *  PL: Używane ustawienia. Tej zmiennej i kolejnych używa tylko pętla zdarzeń. */
 static wifi_settings_t active;
 
-/// @brief Timer that sends EVENT_TICK. \n
-/// Zegar, który wysyła EVENT_TICK.
+/** EN: Timer that sends EVENT_TICK.
+ *  PL: Zegar, który wysyła EVENT_TICK. */
 static esp_timer_handle_t tick_timer;
 
-/// @brief Time when connecting started, in microseconds. \n
-/// Czas rozpoczęcia łączenia, w mikrosekundach.
+/** EN: Time when connecting started, in microseconds.
+ *  PL: Czas rozpoczęcia łączenia, w mikrosekundach. */
 static int64_t connect_started;
 
-/// @brief true = the own network is running. \n
-/// true = działa własna sieć.
+/** EN: true = the own network is running.
+ *  PL: true = działa własna sieć. */
 static bool own_network;
 
-/// @brief An attempt is in progress, its result will come as an event. \n
-/// Próba trwa, wynik przyjdzie jako zdarzenie.
+/** EN: An attempt is in progress, its result will come as an event.
+ *  PL: Próba trwa, wynik przyjdzie jako zdarzenie. */
 static bool connecting;
 
-/// @brief Connected to the router, maybe still without an address. \n
-/// Połączono z routerem, być może jeszcze bez adresu.
+/** EN: Connected to the router, maybe still without an address.
+ *  PL: Połączono z routerem, być może jeszcze bez adresu. */
 static bool associated;
 
-/// @brief The home network has worked since the last change of settings. \n
-/// Sieć domowa działała od ostatniej zmiany ustawień.
+/** EN: The home network has worked since the last change of settings.
+ *  PL: Sieć domowa działała od ostatniej zmiany ustawień. */
 static bool was_online;
 
 /**
- * @brief Fills in the settings from config.h. \n
- *        Wypełnia ustawienia wartościami z config.h.
+ * @brief EN: Fills in the settings from config.h.
+ *        PL: Wypełnia ustawienia wartościami z config.h.
  *
- * @param[out] s Place for the settings. \n
- *               Miejsce na ustawienia.
+ * @param[out] s EN: Place for the settings.
+ *               PL: Miejsce na ustawienia.
  */
 static void default_settings(wifi_settings_t *s)
 {
@@ -132,11 +130,11 @@ static void default_settings(wifi_settings_t *s)
 }
 
 /**
- * @brief Computes the checksum of the config.h values. \n
- *        Liczy sumę kontrolną wartości z config.h.
+ * @brief EN: Computes the checksum of the config.h values.
+ *        PL: Liczy sumę kontrolną wartości z config.h.
  *
- * @return CRC32 checksum. \n
- *         Suma kontrolna CRC32.
+ * @return EN: CRC32 checksum.
+ *         PL: Suma kontrolna CRC32.
  */
 static uint32_t defaults_crc(void)
 {
@@ -147,8 +145,8 @@ static uint32_t defaults_crc(void)
 }
 
 /**
- * @brief Loads the settings from NVS or takes them from config.h. \n
- *        Wczytuje ustawienia z NVS albo bierze je z config.h.
+ * @brief EN: Loads the settings from NVS or takes them from config.h.
+ *        PL: Wczytuje ustawienia z NVS albo bierze je z config.h.
  */
 static void load_settings(void)
 {
@@ -198,11 +196,11 @@ esp_err_t wifi_apply(void)
 }
 
 /**
- * @brief Sets the device name in the network. It may contain only letters, digits and hyphens. \n
- *        Ustawia nazwę urządzenia w sieci. Może mieć tylko litery, cyfry i myślniki.
+ * @brief EN: Sets the device name in the network. It may contain only letters, digits and hyphens.
+ *        PL: Ustawia nazwę urządzenia w sieci. Może mieć tylko litery, cyfry i myślniki.
  *
- * @param[in] name Name from the settings, other characters become hyphens. \n
- *                 Nazwa z ustawień, inne znaki są zamieniane na myślniki.
+ * @param name EN: Name from the settings, other characters become hyphens.
+ *             PL: Nazwa z ustawień, inne znaki są zamieniane na myślniki.
  */
 static void set_hostname(const char *name)
 {
@@ -217,11 +215,11 @@ static void set_hostname(const char *name)
 }
 
 /**
- * @brief Creates the ESP32's own network. \n
- *        Tworzy własną sieć ESP32.
+ * @brief EN: Creates the ESP32's own network.
+ *        PL: Tworzy własną sieć ESP32.
  *
- * @return ESP_OK or an error code. \n
- *         ESP_OK albo kod błędu.
+ * @return EN: ESP_OK or an error code.
+ *         PL: ESP_OK albo kod błędu.
  */
 static esp_err_t start_own_network(void)
 {
@@ -236,7 +234,8 @@ static esp_err_t start_own_network(void)
     strcpy((char *)config.ap.password, active.own_password);
     config.ap.authmode = active.own_password[0] ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
 
-    // Tryb klienta zostaje wlaczony tylko po to, zeby strona mogla szukac sieci.
+    // EN: The client mode stays on only so that the page can search for networks.
+    // PL: Tryb klienta zostaje włączony tylko po to, żeby strona mogła szukać sieci.
     ESP_RETURN_ON_ERROR(esp_wifi_set_mode(WIFI_MODE_APSTA), TAG, "mode");
     ESP_RETURN_ON_ERROR(esp_wifi_set_config(WIFI_IF_AP, &config), TAG, "own network");
     ESP_RETURN_ON_ERROR(esp_wifi_start(), TAG, "start");
@@ -246,11 +245,11 @@ static esp_err_t start_own_network(void)
 }
 
 /**
- * @brief Starts connecting to the home network. \n
- *        Zaczyna łączenie z siecią domową.
+ * @brief EN: Starts connecting to the home network.
+ *        PL: Zaczyna łączenie z siecią domową.
  *
- * @return ESP_OK or an error code. \n
- *         ESP_OK albo kod błędu.
+ * @return EN: ESP_OK or an error code.
+ *         PL: ESP_OK albo kod błędu.
  */
 static esp_err_t start_home_network(void)
 {
@@ -268,7 +267,8 @@ static esp_err_t start_home_network(void)
     esp_timer_stop(tick_timer);
     esp_wifi_stop();
 
-    // Pole ssid nie musi konczyc sie zerem, gdy nazwa ma 32 znaki.
+    // EN: The ssid field does not have to end with a zero when the name has 32 characters.
+    // PL: Pole ssid nie musi kończyć się zerem, gdy nazwa ma 32 znaki.
     memcpy(config.sta.ssid, active.ssid, strlen(active.ssid));
     strcpy((char *)config.sta.password, active.password);
     config.sta.threshold.authmode = active.password[0] ? WIFI_AUTH_WPA_PSK : WIFI_AUTH_OPEN;
@@ -283,11 +283,11 @@ static esp_err_t start_home_network(void)
 }
 
 /**
- * @brief Starts the network selected in the active settings. \n
- *        Uruchamia sieć wybraną w używanych ustawieniach.
+ * @brief EN: Starts the network selected in the active settings.
+ *        PL: Uruchamia sieć wybraną w używanych ustawieniach.
  *
- * @return ESP_OK or an error code. \n
- *         ESP_OK albo kod błędu.
+ * @return EN: ESP_OK or an error code.
+ *         PL: ESP_OK albo kod błędu.
  */
 static esp_err_t start_network(void)
 {
@@ -296,30 +296,31 @@ static esp_err_t start_network(void)
 }
 
 /**
- * @brief Timer function: passes the check to the event loop. \n
- *        Funkcja zegara: przekazuje sprawdzenie do pętli zdarzeń.
+ * @brief EN: Timer function: passes the check to the event loop.
+ *        PL: Funkcja zegara: przekazuje sprawdzenie do pętli zdarzeń.
  *
- * @param[in] arg Not used. \n
- *                Nieużywane.
+ * @param arg EN: Not used.
+ *            PL: Nieużywane.
  */
 static void on_tick(void *arg)
 {
-    // Funkcje Wi-Fi wolamy z petli zdarzen, nie z zadania zegara.
+    // EN: Wi-Fi functions are called from the event loop, not from the timer task.
+    // PL: Funkcje Wi-Fi wołamy z pętli zdarzeń, nie z zadania zegara.
     esp_event_post(GAME_WIFI, EVENT_TICK, NULL, 0, 0);
 }
 
 /**
- * @brief Handles events of this module, the Wi-Fi driver and the network. \n
- *        Obsługuje zdarzenia tego modułu, sterownika Wi-Fi i sieci.
+ * @brief EN: Handles events of this module, the Wi-Fi driver and the network.
+ *        PL: Obsługuje zdarzenia tego modułu, sterownika Wi-Fi i sieci.
  *
- * @param[in] arg  Not used. \n
- *                 Nieużywane.
- * @param[in] base Event group. \n
- *                 Grupa zdarzeń.
- * @param[in] id   Event number in the group. \n
- *                 Numer zdarzenia w grupie.
- * @param[in] data Event data. \n
- *                 Dane zdarzenia.
+ * @param arg  EN: Not used.
+ *             PL: Nieużywane.
+ * @param base EN: Event group.
+ *             PL: Grupa zdarzeń.
+ * @param id   EN: Event number in the group.
+ *             PL: Numer zdarzenia w grupie.
+ * @param data EN: Event data.
+ *             PL: Dane zdarzenia.
  */
 static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
@@ -332,7 +333,8 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
         if (own_network) {
             return;
         }
-        // Gdy siec juz dzialala, probujemy do skutku (np. po restarcie routera).
+        // EN: Once the network has worked, keep trying until it succeeds (for example after a router restart).
+        // PL: Gdy sieć już działała, próbujemy do skutku (np. po restarcie routera).
         if (!was_online && esp_timer_get_time() - connect_started > CONNECT_TIMEOUT_US) {
             ESP_LOGW(TAG, "Could not connect to \"%s\"", active.ssid);
             start_own_network();
@@ -345,7 +347,7 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
     } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED && !own_network) {
         const wifi_event_sta_disconnected_t *event = data;
         if (event->reason == WIFI_REASON_ASSOC_LEAVE) {
-            return;         // sami sie rozlaczylismy, zeby zmienic siec
+            return;         // EN: we disconnected ourselves to change the network PL: sami się rozłączyliśmy, żeby zmienić sieć
         }
         associated = false;
         connecting = false;
@@ -353,7 +355,9 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
                  event->reason == WIFI_REASON_NO_AP_FOUND ? ": network not found" :
                  event->reason == WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT || event->reason == WIFI_REASON_AUTH_FAIL
                  || event->reason == WIFI_REASON_HANDSHAKE_TIMEOUT ? ": check the password" : "");
-        esp_timer_start_periodic(tick_timer, TICK_US);      // blad oznacza, ze juz dziala
+        // EN: An error means that the timer is already running.
+        // PL: Błąd oznacza, że zegar już działa.
+        esp_timer_start_periodic(tick_timer, TICK_US);
     } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP && !own_network) {
         const ip_event_got_ip_t *event = data;
         was_online = true;
@@ -363,6 +367,9 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
     }
 }
 
+// EN: Only prepares the drivers and events. The network itself is started by EVENT_APPLY in the event
+//     loop.
+// PL: Przygotowuje tylko sterowniki i zdarzenia. Samą sieć uruchamia EVENT_APPLY w pętli zdarzeń.
 esp_err_t wifi_init(void)
 {
     const wifi_init_config_t init = WIFI_INIT_CONFIG_DEFAULT();
@@ -390,11 +397,14 @@ esp_err_t wifi_init(void)
     if (esp_wifi_set_country_code(WIFI_COUNTRY, true) != ESP_OK) {
         ESP_LOGW(TAG, "Unknown country \"%s\" in WIFI_COUNTRY", WIFI_COUNTRY);
     }
-    // Bez usypiania radia przyciski docieraja szybciej.
+    // EN: Without radio sleep the buttons arrive faster.
+    // PL: Bez usypiania radia przyciski docierają szybciej.
     ESP_RETURN_ON_ERROR(esp_wifi_set_ps(WIFI_PS_NONE), TAG, "driver");
     return wifi_apply();
 }
 
+// EN: The status follows from the Wi-Fi mode and the address, so it can be read from any task.
+// PL: Stan wynika z trybu Wi-Fi i adresu, więc można go odczytać z dowolnego zadania.
 void wifi_get_state(wifi_state_t *state)
 {
     wifi_ap_record_t ap;

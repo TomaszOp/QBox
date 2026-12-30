@@ -1,8 +1,15 @@
-// Dolaczany automatycznie do kazdego pliku silnika (opcja -include).
-//
-// FPU w ESP32-S3 obsluguje tylko float. Oryginal wola funkcje double, ktore
-// liczylyby sie programowo, wiec podmieniamy je na wersje float.
-// floor() zostaje: FloorDivMod() w mathlib.c potrzebuje precyzji double.
+/**
+ * @file compat.h
+ * @brief EN: Replaces the double functions with float ones. Included automatically in every engine file
+ *            (the -include option).
+ *        PL: Zamienia funkcje double na float. Dołączany automatycznie do każdego pliku silnika (opcja
+ *            -include).
+ *
+ * EN: The FPU of the ESP32-S3 computes only float. The original calls double functions, which would be
+ *     computed in software. floor() stays: FloorDivMod() in mathlib.c needs double precision.
+ * PL: FPU w ESP32-S3 liczy tylko float. Oryginał woła funkcje double, które liczyłyby się programowo.
+ *     floor() zostaje: FloorDivMod() w mathlib.c potrzebuje precyzji double.
+ */
 
 #ifndef QUAKE_COMPAT_H
 #define QUAKE_COMPAT_H
@@ -11,6 +18,8 @@
 
 #include "quake_opt.h"
 
+/** EN: Mathematical functions of the engine in the float version.
+ *  PL: Funkcje matematyczne silnika w wersji float. */
 #define sqrt(x)     sqrtf(x)
 #define sin(x)      sinf(x)
 #define cos(x)      cosf(x)

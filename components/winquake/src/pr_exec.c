@@ -21,11 +21,19 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 // time measurement of QuakeC for the diagnostics.
 
 #include "quakedef.h"
+/* QBox change:
+ * EN: Cycle counter: board_cycles().
+ * PL: Licznik cykli: board_cycles(). */
 #include "board.h"
 
-// Czas samego interpretera QuakeC w cyklach, bez wywolywanych funkcji silnika.
-// Te funkcje moga znow uruchomic QuakeC, dlatego poczatek pomiaru jest wspolny.
+/* QBox change:
+ * EN: Time of the QuakeC interpreter alone in cycles, without the engine functions it calls. For the
+ *     diagnostics.
+ * PL: Czas samego interpretera QuakeC w cyklach, bez wywoływanych funkcji silnika. Do diagnostyki. */
 unsigned long long	diag_qc_cycles;
+/* QBox change:
+ * EN: Start of the measured period. Engine functions can run QuakeC again, so it is shared.
+ * PL: Początek mierzonego odcinka. Funkcje silnika mogą znów uruchomić QuakeC, dlatego jest wspólny. */
 static unsigned		qc_start;
 
 
@@ -386,6 +394,9 @@ void PR_ExecuteProgram (func_t fnum)
 	}
 	
 	f = &pr_functions[fnum];
+	/* QBox change:
+	 * EN: The measurement starts.
+	 * PL: Początek pomiaru. */
 	qc_start = board_cycles ();
 
 	runaway = 100000;
@@ -637,6 +648,9 @@ while (1)
 			i = -newf->first_statement;
 			if (i >= pr_numbuiltins)
 				PR_RunError ("Bad builtin call number");
+			/* QBox change:
+			 * EN: The time of the engine function is not counted.
+			 * PL: Czas funkcji silnika nie jest liczony. */
 			diag_qc_cycles += board_cycles () - qc_start;
 			pr_builtins[i] ();
 			qc_start = board_cycles ();
@@ -655,6 +669,9 @@ while (1)
 		s = PR_LeaveFunction ();
 		if (pr_depth == exitdepth)
 		{
+			/* QBox change:
+			 * EN: The measurement ends.
+			 * PL: Koniec pomiaru. */
 			diag_qc_cycles += board_cycles () - qc_start;
 			return;		// all done
 		}

@@ -1,5 +1,13 @@
-// Diagnostyka na konsole: obciazenie rdzeni, wolna pamiec i siec. Wlaczniki: LOG_* w include/config.h.
-// Wymaga CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS (sdkconfig.defaults).
+/**
+ * @file diag.c
+ * @brief EN: Diagnostics for the console: core load, free memory and network.
+ *        PL: Diagnostyka na konsolę: obciążenie rdzeni, wolna pamięć i sieć.
+ *
+ * EN: The LOG_... switches are in include/config.h. Needs CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS
+ *     (sdkconfig.defaults).
+ * PL: Włączniki LOG_... są w include/config.h. Wymaga CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS
+ *     (sdkconfig.defaults).
+ */
 
 #include <stdio.h>
 
@@ -13,13 +21,31 @@
 #include "board_priv.h"
 #include "net/wifi.h"
 
-// Czas procesora zadania w % od poprzedniego wywolania. Liczniki sa w us.
+/** EN: Task whose processor time is measured.
+ *  PL: Zadanie, którego czas procesora jest mierzony. */
 typedef struct {
+    /** EN: Name of the task in FreeRTOS.
+     *  PL: Nazwa zadania w FreeRTOS. */
     const char *name;
+    /** EN: Handle found by the name, NULL = not found yet.
+     *  PL: Uchwyt znaleziony po nazwie, NULL = jeszcze nie znaleziony. */
     TaskHandle_t task;
+    /** EN: Time counter from the previous call, in microseconds.
+     *  PL: Licznik czasu z poprzedniego wywołania, w mikrosekundach. */
     uint32_t last;
 } usage_t;
 
+/**
+ * @brief EN: Computes the processor time of a task since the previous call.
+ *        PL: Liczy czas procesora zadania od poprzedniego wywołania.
+ *
+ * @param u       EN: Task.
+ *                PL: Zadanie.
+ * @param elapsed EN: Time since the previous call, in microseconds.
+ *                PL: Czas od poprzedniego wywołania, w mikrosekundach.
+ * @return EN: Percent of one core, 0 when there is no such task.
+ *         PL: Procent jednego rdzenia, 0, gdy nie ma takiego zadania.
+ */
 static float usage(usage_t *u, uint32_t elapsed)
 {
     if (!u->task) {
@@ -29,7 +55,8 @@ static float usage(usage_t *u, uint32_t elapsed)
         }
     }
     TaskStatus_t st;
-    // pdFALSE i eRunning: bez przegladania stosu i stanu zadania, szybciej
+    // EN: pdFALSE and eRunning: faster, without checking the stack and the state of the task.
+    // PL: pdFALSE i eRunning: szybciej, bez przeglądania stosu i stanu zadania.
     vTaskGetInfo(u->task, &st, pdFALSE, eRunning);
 
     const uint32_t now = st.ulRunTimeCounter;
@@ -41,11 +68,16 @@ static float usage(usage_t *u, uint32_t elapsed)
 
 void board_diag_cpu(void)
 {
+    // EN: Tasks on core 0 and the idle tasks. A core is busy when its idle task is not running.
+    // PL: Zadania na rdzeniu 0 i zadania bezczynności. Rdzeń pracuje, gdy jego zadanie bezczynności nie
+    //     działa.
     static usage_t idle0, idle1;
     static usage_t lcd = { .name = "lcd" }, audio = { .name = "audio" };
-    static usage_t spans = { .name = "spans" };     // tylko z OPT_DUAL_CORE, liczy sie tez czekanie na zlecenia
+    // EN: Only with OPT_DUAL_CORE. Waiting for jobs is counted too.
+    // PL: Tylko z OPT_DUAL_CORE. Liczy się też czekanie na zlecenia.
+    static usage_t spans = { .name = "spans" };
     static usage_t wifi = { .name = "wifi" }, tcp = { .name = "tiT" }, httpd = { .name = "httpd" };
-    static uint32_t last;
+    static uint32_t last;       // EN: time of the previous call PL: czas poprzedniego wywołania
     const uint32_t now = (uint32_t)esp_timer_get_time();
     const uint32_t elapsed = now - last;
 

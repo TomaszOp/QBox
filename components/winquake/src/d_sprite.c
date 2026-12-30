@@ -76,6 +76,9 @@ void D_SpriteDrawSpans (sspan_t *pspan)
 		sdivz = d_sdivzorigin + dv*d_sdivzstepv + du*d_sdivzstepu;
 		tdivz = d_tdivzorigin + dv*d_tdivzstepv + du*d_tdivzstepu;
 		zi = d_ziorigin + dv*d_zistepv + du*d_zistepu;
+		/* QBox change:
+		 * EN: 1/x is computed by the FPU (R_Recip) instead of a slow software division.
+		 * PL: 1/x liczy FPU (R_Recip) zamiast wolnego programowego dzielenia. */
 		z = (float)0x10000 * R_Recip (zi);	// prescale to 16.16 fixed-point
 	// we count on FP exceptions being turned off to avoid range problems
 		izi = (int)(zi * 0x8000 * 0x10000);
@@ -109,6 +112,9 @@ void D_SpriteDrawSpans (sspan_t *pspan)
 				sdivz += sdivz8stepu;
 				tdivz += tdivz8stepu;
 				zi += zi8stepu;
+				/* QBox change:
+				 * EN: 1/x is computed by the FPU (R_Recip) instead of a slow software division.
+				 * PL: 1/x liczy FPU (R_Recip) zamiast wolnego programowego dzielenia. */
 				z = (float)0x10000 * R_Recip (zi);	// prescale to 16.16 fixed-point
 
 				snext = (int)(sdivz * z) + sadjust;
@@ -138,6 +144,9 @@ void D_SpriteDrawSpans (sspan_t *pspan)
 				sdivz += d_sdivzstepu * spancountminus1;
 				tdivz += d_tdivzstepu * spancountminus1;
 				zi += d_zistepu * spancountminus1;
+				/* QBox change:
+				 * EN: 1/x is computed by the FPU (R_Recip) instead of a slow software division.
+				 * PL: 1/x liczy FPU (R_Recip) zamiast wolnego programowego dzielenia. */
 				z = (float)0x10000 * R_Recip (zi);	// prescale to 16.16 fixed-point
 				snext = (int)(sdivz * z) + sadjust;
 				if (snext > bbextents)

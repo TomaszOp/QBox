@@ -75,7 +75,14 @@ fixed16_t	bbextents, bbextentt;
 void D_DrawSpans8 (espan_t *pspans);
 void D_DrawSpans16 (espan_t *pspans);
 void D_DrawZSpans (espan_t *pspans);
-void D_DrawSpans8AndZ (espan_t *pspans);	// OPT_DUAL_CORE
+/** QBox change: new function.
+ * @brief EN: Draws one wall and its z-buffer on two cores. Only with OPT_DUAL_CORE.
+ *        PL: Rysuje jedną ścianę i jej z-bufor na dwóch rdzeniach. Tylko z OPT_DUAL_CORE.
+ *
+ * @param pspans EN: List of spans of the wall.
+ *               PL: Lista odcinków ściany.
+ */
+void D_DrawSpans8AndZ (espan_t *pspans);
 void Turbulent8 (espan_t *pspan);
 void D_SpriteDrawSpans (sspan_t *pspan);
 

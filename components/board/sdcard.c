@@ -1,3 +1,11 @@
+/**
+ * @file sdcard.c
+ * @brief EN: SD card in the SDMMC mode (1 or 4 data lines) or on SPI, chosen with SD_USE_SDMMC in
+ *            config.h.
+ *        PL: Karta SD w trybie SDMMC (1 albo 4 linie danych) lub na SPI, do wyboru przez SD_USE_SDMMC w
+ *            config.h.
+ */
+
 #include "driver/spi_common.h"
 #include "driver/sdspi_host.h"
 #include "driver/sdmmc_host.h"
@@ -10,6 +18,10 @@
 #include "config.h"
 #include "board_priv.h"
 
+// EN: A card with SD_PIN_D1 defined works on 4 data lines. A card with a damaged file system is never
+//     formatted.
+// PL: Gdy zdefiniowano SD_PIN_D1, karta pracuje na 4 liniach danych. Karta z uszkodzonym systemem plików
+//     nigdy nie jest formatowana.
 esp_err_t sdcard_init(void)
 {
     sdmmc_card_t *card = NULL;
@@ -37,7 +49,8 @@ esp_err_t sdcard_init(void)
 #else
     slot.width = 1;
 
-    // D3 musi byc w stanie wysokim, inaczej karta przejdzie w tryb SPI
+    // EN: D3 must be high, otherwise the card switches to the SPI mode.
+    // PL: D3 musi być w stanie wysokim, inaczej karta przejdzie w tryb SPI.
     gpio_reset_pin(SD_PIN_CS);
     gpio_set_direction(SD_PIN_CS, GPIO_MODE_OUTPUT);
     gpio_set_level(SD_PIN_CS, 1);

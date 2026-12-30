@@ -1,18 +1,31 @@
-// snd_esp32.c -- podlaczenie miksera Quake'a do DAC-a I2S
+/**
+ * @file snd_esp32.c
+ * @brief EN: Connects the Quake mixer to the I2S output (audio_i2s.c).
+ *        PL: Łączy mikser Quake'a z wyjściem I2S (audio_i2s.c).
+ */
 
 #include "quakedef.h"
 
 #include "board.h"
 #include "config.h"
 
-#define RING_FRAMES	4096		// potega dwojki, wymaga tego snd_mix.c
+/** EN: Length of the ring buffer in frames. snd_mix.c needs a power of two.
+ *  PL: Długość bufora pierścieniowego w ramkach. snd_mix.c wymaga potęgi dwójki. */
+#define RING_FRAMES	4096
 
+/**
+ * @brief EN: Describes the sound buffer to the engine and starts playing it.
+ *        PL: Opisuje silnikowi bufor dźwięku i uruchamia jego odtwarzanie.
+ *
+ * @return EN: true on success, false = the game runs without sound.
+ *         PL: true, gdy się udało, false = gra działa bez dźwięku.
+ */
 qboolean SNDDMA_Init (void)
 {
 	int16_t	*ring;
 
-	// S_Init() czyta shm->speed nawet wtedy, gdy zwrocimy blad,
-	// wiec wskaznik trzeba ustawic zawsze
+	// EN: S_Init() reads shm->speed even when an error is returned, so the pointer must always be set.
+	// PL: S_Init() czyta shm->speed nawet wtedy, gdy zwrócimy błąd, więc wskaźnik trzeba ustawić zawsze.
 	shm = &sn;
 	shm->splitbuffer = false;
 	shm->channels = 2;
@@ -32,12 +45,21 @@ qboolean SNDDMA_Init (void)
 	return board_audio_start (ring, RING_FRAMES, AUDIO_MIX_RATE) != 0;
 }
 
+/**
+ * @brief EN: Tells the mixer which place of the buffer is being played.
+ *        PL: Podaje mikserowi, które miejsce bufora jest odtwarzane.
+ *
+ * @return EN: Position in samples: two for each frame.
+ *         PL: Pozycja w próbkach: po dwie na ramkę.
+ */
 int SNDDMA_GetDMAPos (void)
 {
 	shm->samplepos = board_audio_pos () * 2;
 	return shm->samplepos;
 }
 
+// EN: Required by the engine, nothing to do on this device.
+// PL: Wymagana przez silnik, na tym urządzeniu nie ma nic do zrobienia.
 void SNDDMA_Submit (void)
 {
 }

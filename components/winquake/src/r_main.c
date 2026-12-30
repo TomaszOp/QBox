@@ -24,13 +24,23 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "quakedef.h"
 #include "r_local.h"
+/* QBox change:
+ * EN: Time measurement and drawing on two cores.
+ * PL: Pomiar czasu i rysowanie na dwóch rdzeniach. */
 #include "board.h"
 
-// Czasy etapow rysowania w us, stale rosna. Wypisuje je [diag] w sys_esp32.c.
+/* QBox change:
+ * EN: Times of the drawing stages: edges with walls, walls alone, characters, weapon, particles. In
+ *     microseconds, they only grow. port/sys_esp32.c prints them.
+ * PL: Czasy etapów rysowania: krawędzie ze ścianami, same ściany, postacie, broń, cząsteczki. W
+ *     mikrosekundach, tylko rosną. Wypisuje je port/sys_esp32.c. */
 unsigned	diag_edge_us, diag_walls_us, diag_models_us, diag_weapon_us, diag_particles_us;
 
+/* QBox change:
+ * EN: Edge and wall lists allocated in port/vid_esp32.c.
+ * PL: Listy krawędzi i ścian przydzielone w port/vid_esp32.c. */
 #if OPT_FAST_EDGES
-extern edge_t	*opt_edges;		// port/vid_esp32.c
+extern edge_t	*opt_edges;
 extern surf_t	*opt_surfs;
 #endif
 
@@ -887,8 +897,11 @@ R_EdgeDrawing
 */
 void R_EdgeDrawing (void)
 {
+	/* QBox change:
+	 * EN: The lists are allocated once in VID_Init, in the original they are on the stack.
+	 * PL: Listy są przydzielane raz w VID_Init, w oryginale leżą na stosie. */
 #if OPT_FAST_EDGES
-	edge_t	*ledges = opt_edges;	// przydzielone w VID_Init
+	edge_t	*ledges = opt_edges;
 	surf_t	*lsurfs = opt_surfs;
 #else
 	edge_t	ledges[NUMSTACKEDGES +
@@ -957,6 +970,9 @@ void R_EdgeDrawing (void)
 	
 	if (!(r_drawpolys | r_drawculledpolys))
 	{
+		/* QBox change:
+		 * EN: Time measurement. The helper on core 0 is awake only while the walls are drawn.
+		 * PL: Pomiar czasu. Pomocnik na rdzeniu 0 jest obudzony tylko na czas rysowania ścian. */
 		unsigned	start = (unsigned)board_time_us ();
 
 #if OPT_DUAL_CORE
@@ -981,7 +997,7 @@ r_refdef must be set before the first call
 void R_RenderView_ (void)
 {
 	byte	warpbuffer[WARP_WIDTH * WARP_HEIGHT];
-	unsigned	t0, t1;
+	unsigned	t0, t1;		// QBox change, EN: times for the diagnostics PL: czasy do diagnostyki
 
 	r_warpbuffer = warpbuffer;
 
@@ -1012,6 +1028,9 @@ SetVisibilityByPassages ();
 		VID_LockBuffer ();
 	}
 	
+	/* QBox change:
+	 * EN: Time measurement of this and the next stages.
+	 * PL: Pomiar czasu tego i następnych etapów. */
 	t0 = (unsigned)board_time_us ();
 	R_EdgeDrawing ();
 	diag_edge_us += (unsigned)board_time_us () - t0;

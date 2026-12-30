@@ -306,6 +306,9 @@ void D_DrawSurfaces (void)
 
 				D_CalcGradients (pface);
 
+				/* QBox change:
+				 * EN: The picture and the z-buffer of the wall are drawn together, on two cores.
+				 * PL: Obraz i z-bufor ściany są rysowane razem, na dwóch rdzeniach. */
 #if OPT_DUAL_CORE
 				D_DrawSpans8AndZ (s->spans);
 #else

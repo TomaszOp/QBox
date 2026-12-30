@@ -1,3 +1,12 @@
+/**
+ * @file board.c
+ * @brief EN: Start of the hardware and the functions of board.h that do not have a file of their own.
+ *        PL: Uruchamianie sprzętu i te funkcje z board.h, które nie mają własnego pliku.
+ *
+ * EN: Network, console, buttons, time and memory allocation.
+ * PL: Sieć, konsola, przyciski, czas i przydział pamięci.
+ */
+
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
@@ -18,18 +27,31 @@
 #include "net/webpad.h"
 #include "net/wifi.h"
 
-// Tyle pamieci wewnetrznej zostawiamy sterownikom i FreeRTOS
+/** EN: Internal memory left for the drivers and FreeRTOS, in bytes.
+ *  PL: Pamięć wewnętrzna zostawiana sterownikom i FreeRTOS, w bajtach. */
 #define INTERNAL_RESERVE (56 * 1024)
 
+/** EN: Name shown in the log messages of this file.
+ *  PL: Nazwa widoczna w komunikatach tego pliku. */
 static const char *TAG = "board";
 
-// Wi-Fi rusza przed silnikiem, bo silnik zajmuje prawie cala pamiec.
-// Laczenie z siecia trwa dalej w tle i nie opoznia startu gry.
+/**
+ * @brief EN: Starts Wi-Fi and the web page.
+ *        PL: Uruchamia Wi-Fi i stronę WWW.
+ *
+ * EN: Runs before the engine, because the engine takes almost all the memory. Connecting goes on in the
+ *     background and does not delay the game. Errors are only written to the log.
+ * PL: Rusza przed silnikiem, bo silnik zajmuje prawie całą pamięć. Łączenie trwa dalej w tle i nie
+ *     opóźnia startu gry. Błędy trafiają tylko do logu.
+ */
 static void network_init(void)
 {
     esp_err_t err;
 
-    // Radio pobiera najwiecej pradu. Gdy zasilanie go nie wytrzymalo, bez tego restarty trwalyby bez konca.
+    // EN: The radio takes the most current. If the power supply could not cope with it, the board would keep
+    //     restarting without this test.
+    // PL: Radio pobiera najwięcej prądu. Gdy zasilanie go nie wytrzymało, bez tego sprawdzenia restarty
+    //     trwałyby bez końca.
     if (esp_reset_reason() == ESP_RST_BROWNOUT) {
         ESP_LOGE(TAG, "Spadek napiecia zasilania: Wi-Fi wylaczone do nastepnego normalnego startu. "
                       "Uzyj innego kabla, portu USB albo mocniejszego zasilacza.");
@@ -40,8 +62,15 @@ static void network_init(void)
     }
 }
 
-// ESP-IDF wypisuje domyslnie na oba zlacza. Gdy jedno jest wylaczone w config.h,
-// kierujemy stdout prosto na drugie.
+/**
+ * @brief EN: Turns off the console connectors disabled in config.h (LOG_UART, LOG_USB).
+ *        PL: Wyłącza złącza konsoli wyłączone w config.h (LOG_UART, LOG_USB).
+ *
+ * EN: ESP-IDF writes to both connectors by default. When one is disabled, the output goes straight to the
+ *     other one, and when both are, nowhere.
+ * PL: ESP-IDF wypisuje domyślnie na oba złącza. Gdy jedno jest wyłączone, tekst idzie prosto na drugie, a
+ *     gdy oba, donikąd.
+ */
 static void console_init(void)
 {
     if (LOG_UART && LOG_USB) {
@@ -53,12 +82,17 @@ static void console_init(void)
     freopen(path, "w", stderr);
 }
 
+// EN: A board without a display or buttons cannot be used, so their errors stop the program. A missing
+//     card or network does not.
+// PL: Bez ekranu i przycisków płytka jest bezużyteczna, więc ich błędy zatrzymują program. Brak karty
+//     albo sieci go nie zatrzymuje.
 void board_init(void)
 {
     power_init();
     console_init();
 #if SOUND_DRIVER == SOUND_ES8311
-    // Wzmacniacz milczy, dopoki nie ruszy kodek
+    // EN: The amplifier stays silent until the codec starts.
+    // PL: Wzmacniacz milczy, dopóki nie ruszy kodek.
     gpio_set_level(SOUND_PIN_AMP, 0);
     gpio_set_direction(SOUND_PIN_AMP, GPIO_MODE_OUTPUT);
 #endif
@@ -69,7 +103,8 @@ void board_init(void)
 
     esp_err_t err = sdcard_init();
     if (err != ESP_OK) {
-        // Silnik i tak wypisze czytelny blad o braku gfx.wad
+        // EN: The engine will print a clear error about the missing gfx.wad anyway.
+        // PL: Silnik i tak wypisze czytelny błąd o braku gfx.wad.
         ESP_LOGE(TAG, "Karta SD: %s", esp_err_to_name(err));
     }
 
@@ -78,7 +113,8 @@ void board_init(void)
     }
 }
 
-// Przyciski GPIO z ostatniego wywolania board_buttons()
+/** EN: GPIO buttons from the last call of board_buttons().
+ *  PL: Przyciski GPIO z ostatniego wywołania board_buttons(). */
 static uint32_t s_gpio_buttons;
 
 uint32_t board_buttons(void)
@@ -90,7 +126,8 @@ uint32_t board_buttons(void)
 
 int board_turn(int *speed)
 {
-    // Wcisniety przycisk obrotu jest wazniejszy od galki
+    // EN: A pressed turning button is more important than the stick.
+    // PL: Wciśnięty przycisk obrotu jest ważniejszy od gałki.
     if (!WIFI_ENABLED || (s_gpio_buttons & (1u << BTN_LEFT | 1u << BTN_RIGHT))) {
         *speed = 0;
         return 0;
@@ -113,6 +150,8 @@ void board_restart(void)
     esp_restart();
 }
 
+// EN: Reads the hardware queues directly, so no driver or buffer in memory is needed.
+// PL: Czyta wprost ze sprzętowych kolejek, więc nie potrzebuje sterownika ani bufora w pamięci.
 int board_console_read(char *buf, int len)
 {
     int n = 0;
@@ -126,6 +165,21 @@ int board_console_read(char *buf, int len)
     return n;
 }
 
+/**
+ * @brief EN: Writes the result of a memory allocation to the log.
+ *        PL: Zapisuje w logu wynik przydziału pamięci.
+ *
+ * @param p     EN: Allocated memory or NULL.
+ *              PL: Przydzielona pamięć albo NULL.
+ * @param size  EN: Size in bytes.
+ *              PL: Rozmiar w bajtach.
+ * @param name  EN: Buffer name.
+ *              PL: Nazwa bufora.
+ * @param where EN: Kind of memory.
+ *              PL: Rodzaj pamięci.
+ * @return EN: The same p.
+ *         PL: To samo p.
+ */
 static void *report(void *p, size_t size, const char *name, const char *where)
 {
     if (p) {
@@ -148,9 +202,19 @@ void *board_alloc_dma(size_t size, const char *name)
     return report(p, size, name, "wewn. DMA");
 }
 
-// Polozenie buforow z board_alloc_fast(), powtarzane w [diag]
+/** EN: Placement of the buffers from board_alloc_fast(), repeated in [diag].
+ *  PL: Położenie buforów z board_alloc_fast(), powtarzane w [diag]. */
 static char s_placement[160];
 
+/**
+ * @brief EN: Adds a buffer to s_placement.
+ *        PL: Dopisuje bufor do s_placement.
+ *
+ * @param name  EN: Buffer name.
+ *              PL: Nazwa bufora.
+ * @param where EN: Kind of memory.
+ *              PL: Rodzaj pamięci.
+ */
 static void note_placement(const char *name, const char *where)
 {
     size_t used = strlen(s_placement);
@@ -177,6 +241,8 @@ void *board_alloc_fast(size_t size, const char *name)
     return board_alloc_psram(size, name);
 }
 
+// EN: Rounded down to 4 KB.
+// PL: Zaokrąglane w dół do 4 KB.
 void *board_alloc_hunk(size_t max, size_t reserve, size_t *size)
 {
     size_t n = heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM);

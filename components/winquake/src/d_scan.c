@@ -33,6 +33,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "quakedef.h"
 #include "r_local.h"
 #include "d_local.h"
+/* QBox change:
+ * EN: Splitting the work between cores: board_parallel_...().
+ * PL: Podział pracy między rdzenie: board_parallel_...(). */
 #include "board.h"
 
 unsigned char	*r_turb_pbase, *r_turb_pdest;
@@ -161,6 +164,9 @@ void Turbulent8 (espan_t *pspan)
 		sdivz = d_sdivzorigin + dv*d_sdivzstepv + du*d_sdivzstepu;
 		tdivz = d_tdivzorigin + dv*d_tdivzstepv + du*d_tdivzstepu;
 		zi = d_ziorigin + dv*d_zistepv + du*d_zistepu;
+		/* QBox change:
+		 * EN: 1/x is computed by the FPU (R_Recip) instead of a slow software division.
+		 * PL: 1/x liczy FPU (R_Recip) zamiast wolnego programowego dzielenia. */
 		z = (float)0x10000 * R_Recip (zi);	// prescale to 16.16 fixed-point
 
 		r_turb_s = (int)(sdivz * z) + sadjust;
@@ -192,6 +198,9 @@ void Turbulent8 (espan_t *pspan)
 				sdivz += sdivz16stepu;
 				tdivz += tdivz16stepu;
 				zi += zi16stepu;
+				/* QBox change:
+				 * EN: 1/x is computed by the FPU (R_Recip) instead of a slow software division.
+				 * PL: 1/x liczy FPU (R_Recip) zamiast wolnego programowego dzielenia. */
 				z = (float)0x10000 * R_Recip (zi);	// prescale to 16.16 fixed-point
 
 				snext = (int)(sdivz * z) + sadjust;
@@ -221,6 +230,9 @@ void Turbulent8 (espan_t *pspan)
 				sdivz += d_sdivzstepu * spancountminus1;
 				tdivz += d_tdivzstepu * spancountminus1;
 				zi += d_zistepu * spancountminus1;
+				/* QBox change:
+				 * EN: 1/x is computed by the FPU (R_Recip) instead of a slow software division.
+				 * PL: 1/x liczy FPU (R_Recip) zamiast wolnego programowego dzielenia. */
 				z = (float)0x10000 * R_Recip (zi);	// prescale to 16.16 fixed-point
 				snext = (int)(sdivz * z) + sadjust;
 				if (snext > bbextents)
@@ -264,10 +276,22 @@ void Turbulent8 (espan_t *pspan)
 D_DrawSpans8
 =============
 */
-// OPT (MG24Quake): dlugosc odcinka miedzy korekcjami perspektywy, oryginalnie 8
+/* QBox change:
+ * EN: Length of a span between perspective corrections, 8 in the original. The solution comes from
+ *     MG24Quake. Below, SPAN_MAX and OPT_SPAN_SHIFT replace the numbers 8 and 3.
+ * PL: Długość odcinka między korekcjami perspektywy, w oryginale 8. Rozwiązanie pochodzi z MG24Quake.
+ *     Niżej SPAN_MAX i OPT_SPAN_SHIFT zastępują liczby 8 i 3. */
 #define SPAN_MAX	(1 << OPT_SPAN_SHIFT)
 
-// OPT (recrof): parity 0 = linie parzyste, 1 = nieparzyste, -1 = wszystkie
+/** QBox change: D_DrawSpans8 with a choice of lines, so that two cores can share a wall (from recrof).
+ * @brief EN: Draws the texture of a wall.
+ *        PL: Rysuje teksturę ściany.
+ *
+ * @param pspan  EN: List of spans.
+ *               PL: Lista odcinków.
+ * @param parity EN: 0 = even lines, 1 = odd lines, -1 = all.
+ *               PL: 0 = linie parzyste, 1 = nieparzyste, -1 = wszystkie.
+ */
 static void D_DrawSpans8Rows (espan_t *pspan, int parity)
 {
 	int				count, spancount;
@@ -302,6 +326,9 @@ static void D_DrawSpans8Rows (espan_t *pspan, int parity)
 		sdivz = d_sdivzorigin + dv*d_sdivzstepv + du*d_sdivzstepu;
 		tdivz = d_tdivzorigin + dv*d_tdivzstepv + du*d_tdivzstepu;
 		zi = d_ziorigin + dv*d_zistepv + du*d_zistepu;
+		/* QBox change:
+		 * EN: 1/x is computed by the FPU (R_Recip) instead of a slow software division.
+		 * PL: 1/x liczy FPU (R_Recip) zamiast wolnego programowego dzielenia. */
 		z = (float)0x10000 * R_Recip (zi);	// prescale to 16.16 fixed-point
 
 		s = (int)(sdivz * z) + sadjust;
@@ -333,6 +360,9 @@ static void D_DrawSpans8Rows (espan_t *pspan, int parity)
 				sdivz += sdivz8stepu;
 				tdivz += tdivz8stepu;
 				zi += zi8stepu;
+				/* QBox change:
+				 * EN: 1/x is computed by the FPU (R_Recip) instead of a slow software division.
+				 * PL: 1/x liczy FPU (R_Recip) zamiast wolnego programowego dzielenia. */
 				z = (float)0x10000 * R_Recip (zi);	// prescale to 16.16 fixed-point
 
 				snext = (int)(sdivz * z) + sadjust;
@@ -362,6 +392,9 @@ static void D_DrawSpans8Rows (espan_t *pspan, int parity)
 				sdivz += d_sdivzstepu * spancountminus1;
 				tdivz += d_tdivzstepu * spancountminus1;
 				zi += d_zistepu * spancountminus1;
+				/* QBox change:
+				 * EN: 1/x is computed by the FPU (R_Recip) instead of a slow software division.
+				 * PL: 1/x liczy FPU (R_Recip) zamiast wolnego programowego dzielenia. */
 				z = (float)0x10000 * R_Recip (zi);	// prescale to 16.16 fixed-point
 				snext = (int)(sdivz * z) + sadjust;
 				if (snext > bbextents)
@@ -399,6 +432,9 @@ static void D_DrawSpans8Rows (espan_t *pspan, int parity)
 	} while ((pspan = pspan->pnext) != NULL);
 }
 
+/* QBox change:
+ * EN: The original function, now draws all lines with D_DrawSpans8Rows.
+ * PL: Oryginalna funkcja, teraz rysuje wszystkie linie przez D_DrawSpans8Rows. */
 void D_DrawSpans8 (espan_t *pspan)
 {
 	D_DrawSpans8Rows (pspan, -1);
@@ -414,13 +450,25 @@ void D_DrawSpans8 (espan_t *pspan)
 D_DrawZSpans
 =============
 */
+/** QBox change: D_DrawZSpans with a choice of lines, like D_DrawSpans8Rows.
+ * @brief EN: Writes the depth of a wall to the z-buffer.
+ *        PL: Zapisuje głębokość ściany w z-buforze.
+ *
+ * @param pspan  EN: List of spans.
+ *               PL: Lista odcinków.
+ * @param parity EN: 0 = even lines, 1 = odd lines, -1 = all.
+ *               PL: 0 = linie parzyste, 1 = nieparzyste, -1 = wszystkie.
+ */
 static void D_DrawZSpansRows (espan_t *pspan, int parity)
 {
 	int				count, doublecount, izistep;
 	int				izi;
 	short			*pdest;
 	unsigned		ltemp;
-	float			zi;		// OPT: oryginalnie double, na ESP32-S3 liczone programowo
+	/* QBox change:
+	 * EN: float instead of double, which the ESP32-S3 computes in software.
+	 * PL: float zamiast double, które ESP32-S3 liczy programowo. */
+	float			zi;
 	float			du, dv;
 
 // FIXME: check for clamping/range problems
@@ -470,26 +518,35 @@ static void D_DrawZSpansRows (espan_t *pspan, int parity)
 	} while ((pspan = pspan->pnext) != NULL);
 }
 
+/* QBox change:
+ * EN: The original function, now draws all lines with D_DrawZSpansRows.
+ * PL: Oryginalna funkcja, teraz rysuje wszystkie linie przez D_DrawZSpansRows. */
 void D_DrawZSpans (espan_t *pspan)
 {
 	D_DrawZSpansRows (pspan, -1);
 }
 
 #if OPT_DUAL_CORE
-/*
-=============
-D_DrawSpans8AndZ
-
-OPT (recrof): linie jednej sciany dzielone miedzy rdzenie. Odcinki sciany nie
-nachodza na siebie, a stan rysowania nie zmienia sie do jej ukonczenia.
-=============
-*/
+/** QBox change: new function.
+ * @brief EN: The part of the wall drawn by core 0: odd lines.
+ *        PL: Część ściany rysowana przez rdzeń 0: linie nieparzyste.
+ *
+ * @param pspan EN: List of spans of the wall.
+ *              PL: Lista odcinków ściany.
+ */
 static void D_DrawOddRows (void *pspan)
 {
 	D_DrawSpans8Rows (pspan, 1);
 	D_DrawZSpansRows (pspan, 1);
 }
 
+/* QBox change:
+ * EN: New function (from recrof), described in d_local.h. Core 1 draws the even lines and core 0 the odd
+ *     ones. This is safe, because the spans of a wall do not overlap and the drawing state does not
+ *     change until the wall is finished.
+ * PL: Nowa funkcja (od recrofa), opisana w d_local.h. Rdzeń 1 rysuje linie parzyste, a rdzeń 0
+ *     nieparzyste. To bezpieczne, bo odcinki ściany nie nachodzą na siebie, a stan rysowania nie zmienia
+ *     się do jej ukończenia. */
 void D_DrawSpans8AndZ (espan_t *pspan)
 {
 	if (!board_parallel_post (D_DrawOddRows, pspan))

@@ -1,15 +1,16 @@
 /**
- * @file
- * @brief Web server with the virtual pad and Wi-Fi settings. \n
- *        Serwer WWW z wirtualnym padem i ustawieniami Wi-Fi.
+ * @file webpad.c
+ * @brief EN: Web server with the virtual pad and Wi-Fi settings.
+ *        PL: Serwer WWW z wirtualnym padem i ustawieniami Wi-Fi.
  *
+ * EN:
  * - Page: GET /, /settings and /wifi (net/web/index.html, texts in net/lang)
  * - Pad: WebSocket /ws, text with the mask of pressed buttons written as a decimal number, and while the
  *   stick is used also the turning speed from -100 to 100, for example "1 -35"
  *   (an empty message is answered with the build mark, the page reloads when it changes)
  * - Wi-Fi: GET and POST /api/wifi, GET /api/scan, POST /api/restart
  *
- * Po polsku:
+ * PL:
  * - Strona: GET /, /settings i /wifi (net/web/index.html, napisy w net/lang)
  * - Pad: WebSocket /ws, tekst z maską wciśniętych przycisków zapisaną dziesiętnie, a przy używaniu
  *   gałki także z prędkością obrotu od -100 do 100, np. "1 -35"
@@ -40,112 +41,109 @@
 #include "wifi.h"
 
 /**
- * @brief Buttons are released after this many milliseconds without a message. \n
- *        Po tylu milisekundach bez wiadomości przyciski są puszczane.
+ * @brief EN: Buttons are released after this many milliseconds without a message.
+ *        PL: Po tylu milisekundach bez wiadomości przyciski są puszczane.
  *
- * The page repeats the state of pressed buttons every 250 ms. This limit works when the phone drops
- * off the network.
- *
- * Strona powtarza stan wciśniętych przycisków co 250 ms. Ten limit działa, gdy telefon zniknie z
- * sieci.
+ * EN: The page repeats the state of pressed buttons every 250 ms. This limit works when the phone drops
+ *     off the network.
+ * PL: Strona powtarza stan wciśniętych przycisków co 250 ms. Ten limit działa, gdy telefon zniknie z
+ *     sieci.
  */
 #define RELEASE_MS      1000
 
-/// @brief Length of the button state queue. \n
-/// Długość kolejki stanów przycisków.
+/** EN: Length of the button state queue.
+ *  PL: Długość kolejki stanów przycisków. */
 #define MAX_STATES      8
 
-/// @brief Maximum number of networks read after a scan. \n
-/// Największa liczba sieci odczytywanych po szukaniu.
+/** EN: Maximum number of networks read after a scan.
+ *  PL: Największa liczba sieci odczytywanych po szukaniu. */
 #define MAX_NETWORKS    20
 
-/// @brief Mask of all buttons. \n
-/// Maska wszystkich przycisków.
+/** EN: Mask of all buttons.
+ *  PL: Maska wszystkich przycisków. */
 #define ALL_BUTTONS     ((1u << BTN_COUNT) - 1)
 
-/// @brief Bit of the state in the queue: a finger is on the stick. \n
-/// Bit stanu w kolejce: palec jest na gałce.
+/** EN: Bit of the state in the queue: a finger is on the stick.
+ *  PL: Bit stanu w kolejce: palec jest na gałce. */
 #define STICK_USED      (1u << 31)
 
-/// @brief Name of this module in the log. \n
-/// Nazwa tego modułu w logu.
+/** EN: Name of this module in the log.
+ *  PL: Nazwa tego modułu w logu. */
 static const char *TAG = "www";
 
-/// @brief Place in the page where the server inserts the texts. \n
-/// Miejsce strony, w które serwer wstawia napisy.
+/** EN: Place in the page where the server inserts the texts.
+ *  PL: Miejsce strony, w które serwer wstawia napisy. */
 #define LANGUAGE_MARK       "%LANGUAGE%"
 
-/// @brief Place in the page where the name of the game is inserted. \n
-/// Miejsce w stronie, w które wstawiana jest nazwa gry.
+/** EN: Place in the page where the name of the game is inserted.
+ *  PL: Miejsce w stronie, w które wstawiana jest nazwa gry. */
 #define GAME_MARK           "%GAME%"
 
-/// @brief Place in the page where the program version is inserted. \n
-/// Miejsce w stronie, w które wstawiana jest wersja programu.
+/** EN: Place in the page where the program version is inserted.
+ *  PL: Miejsce w stronie, w które wstawiana jest wersja programu. */
 #define VERSION_MARK        "%VERSION%"
 
-/// @brief Place in the page where WEB_PAD_ANALOG is inserted. \n
-/// Miejsce w stronie, w które wstawiane jest WEB_PAD_ANALOG.
+/** EN: Place in the page where WEB_PAD_ANALOG is inserted.
+ *  PL: Miejsce w stronie, w które wstawiane jest WEB_PAD_ANALOG. */
 #define ANALOG_MARK         "%ANALOG%"
 
-/// @brief Place in the page where the build mark is inserted, before ANALOG_MARK. \n
-/// Miejsce w stronie, w które wstawiany jest znacznik wersji, przed ANALOG_MARK.
+/** EN: Place in the page where the build mark is inserted, before ANALOG_MARK.
+ *  PL: Miejsce w stronie, w które wstawiany jest znacznik wersji, przed ANALOG_MARK. */
 #define BUILD_MARK          "%BUILD%"
 
-/// @brief Build mark: start of the program checksum, different after every change. \n
-/// Znacznik wersji: początek sumy kontrolnej programu, inny po każdej zmianie.
+/** EN: Build mark: start of the program checksum, different after every change.
+ *  PL: Znacznik wersji: początek sumy kontrolnej programu, inny po każdej zmianie. */
 static char build[17];
 
-/// @brief Page embedded in the program (net/web/index.html). \n
-/// Strona wbudowana w program (net/web/index.html).
+/** EN: Page embedded in the program (net/web/index.html).
+ *  PL: Strona wbudowana w program (net/web/index.html). */
 extern const char index_html_start[] asm("_binary_index_html_start");
 
 /**
- * @brief Queue of successive button states. \n
- *        Kolejka kolejnych stanów przycisków.
+ * @brief EN: Queue of successive button states.
+ *        PL: Kolejka kolejnych stanów przycisków.
  *
- * Thanks to the queue the game also sees a short tap that started and ended between two frames.
- *
- * Dzięki kolejce gra widzi też krótkie dotknięcie, które zaczęło się i skończyło między dwiema
- * klatkami.
+ * EN: Thanks to the queue the game also sees a short tap that started and ended between two frames.
+ * PL: Dzięki kolejce gra widzi też krótkie dotknięcie, które zaczęło się i skończyło między dwiema
+ *     klatkami.
  */
 static QueueHandle_t states;
 
 /**
- * @brief State last taken from the queue. Used only by the game task. \n
- *        Stan ostatnio wzięty z kolejki. Używa go tylko zadanie gry.
+ * @brief EN: State last taken from the queue. Used only by the game task.
+ *        PL: Stan ostatnio wzięty z kolejki. Używa go tylko zadanie gry.
  */
 static uint32_t held;
 
 /**
- * @brief Latest turning speed from the stick, from -100 to 100. \n
- *        Najnowsza prędkość obrotu z gałki, od -100 do 100.
+ * @brief EN: Latest turning speed from the stick, from -100 to 100.
+ *        PL: Najnowsza prędkość obrotu z gałki, od -100 do 100.
  *
- * It does not go through the queue: the stick changes more often than the game reads, so the queue
- * would delay turning.
- *
- * Nie przechodzi przez kolejkę: gałka zmienia się częściej, niż gra czyta, więc kolejka opóźniałaby
- * obrót.
+ * EN: It does not go through the queue: the stick changes more often than the game reads, so the queue
+ *     would delay turning.
+ * PL: Nie przechodzi przez kolejkę: gałka zmienia się częściej, niż gra czyta, więc kolejka opóźniałaby
+ *     obrót.
  */
 static volatile int turn_speed;
 
-/// @brief Time of the last message from the pad, in milliseconds. \n
-/// Czas ostatniej wiadomości z pada, w milisekundach.
+/** EN: Time of the last message from the pad, in milliseconds.
+ *  PL: Czas ostatniej wiadomości z pada, w milisekundach. */
 static volatile uint32_t updated_ms;
 
-/// @brief Last state put in the queue. Used only by the server task. \n
-/// Ostatni stan włożony do kolejki. Używa go tylko zadanie serwera.
+/** EN: Last state put in the queue. Used only by the server task.
+ *  PL: Ostatni stan włożony do kolejki. Używa go tylko zadanie serwera. */
 static uint32_t last_state;
 
-/// @brief Connection of the last used pad, -1 = none. Used only by the server task. \n
-/// Połączenie ostatnio używanego pada, -1 = brak. Używa go tylko zadanie serwera.
+/** EN: Connection of the last used pad, -1 = none. Used only by the server task.
+ *  PL: Połączenie ostatnio używanego pada, -1 = brak. Używa go tylko zadanie serwera. */
 static int pad_socket = -1;
 
 /**
- * @brief Returns the time since startup. \n
- *        Zwraca czas od startu.
+ * @brief EN: Returns the time since startup.
+ *        PL: Zwraca czas od startu.
  *
- * @return Time in milliseconds. \n
- *         Czas w milisekundach.
+ * @return EN: Time in milliseconds.
+ *         PL: Czas w milisekundach.
  */
 static uint32_t time_ms(void)
 {
@@ -172,11 +170,11 @@ bool webpad_turn(int *speed)
 }
 
 /**
- * @brief Passes a new button state to the game. \n
- *        Przekazuje grze nowy stan przycisków.
+ * @brief EN: Passes a new button state to the game.
+ *        PL: Przekazuje grze nowy stan przycisków.
  *
- * @param[in] mask Mask of pressed buttons, with STICK_USED when the stick is used. \n
- *                 Maska wciśniętych przycisków, z STICK_USED, gdy używana jest gałka.
+ * @param mask EN: Mask of pressed buttons, with STICK_USED when the stick is used.
+ *             PL: Maska wciśniętych przycisków, z STICK_USED, gdy używana jest gałka.
  */
 static void set_state(uint32_t mask)
 {
@@ -184,7 +182,9 @@ static void set_state(uint32_t mask)
     if (mask != last_state) {
         uint32_t oldest;
         if (xQueueSend(states, &mask, 0) != pdTRUE) {
-            // Gra dawno nie czytala, np. wczytuje poziom. Najnowszy stan jest wazniejszy.
+            // EN: The game has not read for a while, for example it is loading a level. The newest state matters
+            //     more.
+            // PL: Gra dawno nie czytała, np. wczytuje poziom. Najnowszy stan jest ważniejszy.
             xQueueReceive(states, &oldest, 0);
             xQueueSend(states, &mask, 0);
         }
@@ -193,18 +193,18 @@ static void set_state(uint32_t mask)
 }
 
 /**
- * @brief Receives a message from the pad (WebSocket /ws). \n
- *        Odbiera wiadomość z pada (WebSocket /ws).
+ * @brief EN: Receives a message from the pad (WebSocket /ws).
+ *        PL: Odbiera wiadomość z pada (WebSocket /ws).
  *
- * An empty message is answered with the build mark. In this way the page knows that the
- * connection still works.
+ * EN: An empty message is answered with the build mark. In this way the page knows that the connection
+ *     still works.
+ * PL: Odpowiedzią na pustą wiadomość jest znacznik wersji. Strona wie dzięki temu, że połączenie nadal
+ *     działa.
  *
- * Odpowiedzią na pustą wiadomość jest znacznik wersji. Strona wie dzięki temu, że połączenie nadal działa.
- *
- * @param[in] req HTTP request. \n
- *                Żądanie HTTP.
- * @return        ESP_OK or an error code. \n
- *                ESP_OK albo kod błędu.
+ * @param req EN: HTTP request.
+ *            PL: Żądanie HTTP.
+ * @return EN: ESP_OK or an error code.
+ *         PL: ESP_OK albo kod błędu.
  */
 static esp_err_t on_pad(httpd_req_t *req)
 {
@@ -235,13 +235,13 @@ static esp_err_t on_pad(httpd_req_t *req)
 }
 
 /**
- * @brief Called when a connection closes. Releases the buttons of a pad that has disconnected. \n
- *        Wołana przy zamknięciu połączenia. Puszcza przyciski pada, który się rozłączył.
+ * @brief EN: Called when a connection closes. Releases the buttons of a pad that has disconnected.
+ *        PL: Wołana przy zamknięciu połączenia. Puszcza przyciski pada, który się rozłączył.
  *
- * @param[in] server Not used. \n
- *                   Nieużywane.
- * @param[in] socket Connection being closed. \n
- *                   Zamykane połączenie.
+ * @param server EN: Not used.
+ *               PL: Nieużywane.
+ * @param socket EN: Connection being closed.
+ *               PL: Zamykane połączenie.
  */
 static void on_close(httpd_handle_t server, int socket)
 {
@@ -253,13 +253,15 @@ static void on_close(httpd_handle_t server, int socket)
 }
 
 /**
- * @brief Sends the page with the game name, version, texts and settings inserted (GET /, /settings and /wifi). \n
- *        Wysyła stronę ze wstawioną nazwą gry, wersją, napisami i ustawieniami (GET /, /settings i /wifi).
+ * @brief EN: Sends the page with the game name, version, texts and settings inserted (GET /, /settings
+ *            and /wifi).
+ *        PL: Wysyła stronę ze wstawioną nazwą gry, wersją, napisami i ustawieniami (GET /, /settings i
+ *            /wifi).
  *
- * @param[in] req HTTP request. \n
- *                Żądanie HTTP.
- * @return        ESP_OK or an error code. \n
- *                ESP_OK albo kod błędu.
+ * @param req EN: HTTP request.
+ *            PL: Żądanie HTTP.
+ * @return EN: ESP_OK or an error code.
+ *         PL: ESP_OK albo kod błędu.
  */
 static esp_err_t on_page(httpd_req_t *req)
 {
@@ -294,21 +296,20 @@ static esp_err_t on_page(httpd_req_t *req)
 }
 
 /**
- * @brief Sends a short text response. \n
- *        Wysyła krótką odpowiedź tekstową.
+ * @brief EN: Sends a short text response.
+ *        PL: Wysyła krótką odpowiedź tekstową.
  *
- * Errors are sent as keys from the language files, the page shows the actual text.
+ * EN: Errors are sent as keys from the language files, the page shows the actual text.
+ * PL: Błędy są wysyłane jako klucze z plików językowych, a właściwy tekst pokazuje strona.
  *
- * Błędy są wysyłane jako klucze z plików językowych, a właściwy tekst pokazuje strona.
- *
- * @param[in] req    HTTP request. \n
- *                   Żądanie HTTP.
- * @param[in] status HTTP status, for example "200 OK". \n
- *                   Status HTTP, np. "200 OK".
- * @param[in] text   Response text. \n
- *                   Treść odpowiedzi.
- * @return           ESP_OK or an error code. \n
- *                   ESP_OK albo kod błędu.
+ * @param req    EN: HTTP request.
+ *               PL: Żądanie HTTP.
+ * @param status EN: HTTP status, for example "200 OK".
+ *               PL: Status HTTP, np. "200 OK".
+ * @param text   EN: Response text.
+ *               PL: Treść odpowiedzi.
+ * @return EN: ESP_OK or an error code.
+ *         PL: ESP_OK albo kod błędu.
  */
 static esp_err_t send_text(httpd_req_t *req, const char *status, const char *text)
 {
@@ -318,15 +319,15 @@ static esp_err_t send_text(httpd_req_t *req, const char *status, const char *tex
 }
 
 /**
- * @brief Writes text as a JSON string with quotes. \n
- *        Zapisuje tekst jako napis JSON w cudzysłowie.
+ * @brief EN: Writes text as a JSON string with quotes.
+ *        PL: Zapisuje tekst jako napis JSON w cudzysłowie.
  *
- * @param[out] out Buffer: 6 bytes for each character and 3 more. \n
- *                 Bufor: 6 bajtów na każdy znak i 3 dodatkowe.
- * @param[in] text Text to write. \n
- *                 Zapisywany tekst.
- * @return         The out buffer. \n
- *                 Bufor out.
+ * @param[out] out  EN: Buffer: 6 bytes for each character and 3 more.
+ *                  PL: Bufor: 6 bajtów na każdy znak i 3 dodatkowe.
+ * @param text EN: Text to write.
+ *             PL: Zapisywany tekst.
+ * @return EN: The out buffer.
+ *         PL: Bufor out.
  */
 static const char *json_string(char *out, const char *text)
 {
@@ -349,19 +350,21 @@ static const char *json_string(char *out, const char *text)
 }
 
 /**
- * @brief Sends the Wi-Fi settings and connection status, without passwords (GET /api/wifi). \n
- *        Wysyła ustawienia Wi-Fi i stan połączenia, bez haseł (GET /api/wifi).
+ * @brief EN: Sends the Wi-Fi settings and connection status, without passwords (GET /api/wifi).
+ *        PL: Wysyła ustawienia Wi-Fi i stan połączenia, bez haseł (GET /api/wifi).
  *
- * @param[in] req HTTP request. \n
- *                Żądanie HTTP.
- * @return        ESP_OK or an error code. \n
- *                ESP_OK albo kod błędu.
+ * @param req EN: HTTP request.
+ *            PL: Żądanie HTTP.
+ * @return EN: ESP_OK or an error code.
+ *         PL: ESP_OK albo kod błędu.
  */
 static esp_err_t on_wifi_get(httpd_req_t *req)
 {
     wifi_settings_t s;
     wifi_state_t state;
     char text[201];
+    /** EN: Key of the text for each wifi_status_t.
+     *  PL: Klucz napisu dla każdego wifi_status_t. */
     static const char *const statuses[] = {
         [WIFI_OFF] = "", [WIFI_CONNECTING] = "nowConnecting",
         [WIFI_CONNECTED] = "nowConnected", [WIFI_OWN_NETWORK] = "nowOwn",
@@ -371,7 +374,8 @@ static esp_err_t on_wifi_get(httpd_req_t *req)
     wifi_get_state(&state);
     httpd_resp_set_type(req, "application/json");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
-    // Hasel nie wysylamy, bo strone moze otworzyc kazdy w tej samej sieci.
+    // EN: Passwords are not sent, because anyone in the same network can open the page.
+    // PL: Haseł nie wysyłamy, bo stronę może otworzyć każdy w tej samej sieci.
     httpd_resp_sendstr_chunk(req, s.own_network ? "{\"own\":true" : "{\"own\":false");
     httpd_resp_sendstr_chunk(req, s.password[0] ? ",\"password\":true" : ",\"password\":false");
     httpd_resp_sendstr_chunk(req, s.own_password[0] ? ",\"own_password\":true" : ",\"own_password\":false");
@@ -381,7 +385,8 @@ static esp_err_t on_wifi_get(httpd_req_t *req)
     httpd_resp_sendstr_chunk(req, json_string(text, s.own_ssid));
     httpd_resp_sendstr_chunk(req, ",\"ssid\":");
     httpd_resp_sendstr_chunk(req, json_string(text, s.ssid));
-    // Wartosci pasuja do {0}, {1} i {2} w napisie.
+    // EN: The values match {0}, {1} and {2} in the text.
+    // PL: Wartości pasują do {0}, {1} i {2} w napisie.
     httpd_resp_sendstr_chunk(req, ",\"now\":[");
     httpd_resp_sendstr_chunk(req, json_string(text, statuses[state.status]));
     httpd_resp_sendstr_chunk(req, ",");
@@ -392,13 +397,13 @@ static esp_err_t on_wifi_get(httpd_req_t *req)
 }
 
 /**
- * @brief Converts a hexadecimal digit to a number. \n
- *        Zamienia cyfrę szesnastkową na liczbę.
+ * @brief EN: Converts a hexadecimal digit to a number.
+ *        PL: Zamienia cyfrę szesnastkową na liczbę.
  *
- * @param[in] c Character. \n
- *              Znak.
- * @return      0-15, or -1 when it is not a digit. \n
- *              0-15 albo -1, gdy to nie jest cyfra.
+ * @param c EN: Character.
+ *          PL: Znak.
+ * @return EN: 0-15, or -1 when it is not a digit.
+ *         PL: 0-15 albo -1, gdy to nie jest cyfra.
  */
 static int hex_digit(char c)
 {
@@ -406,19 +411,19 @@ static int hex_digit(char c)
 }
 
 /**
- * @brief Reads and decodes a form field. \n
- *        Odczytuje i dekoduje pole formularza.
+ * @brief EN: Reads and decodes a form field.
+ *        PL: Odczytuje i dekoduje pole formularza.
  *
- * @param[in] body Form body. \n
- *                 Treść formularza.
- * @param[in] key  Field name. \n
- *                 Nazwa pola.
- * @param[out] out Buffer for the value. \n
- *                 Bufor na wartość.
- * @param[in] size Buffer size. \n
- *                 Rozmiar bufora.
- * @return         false when the field is missing or too long. \n
- *                 false, gdy pola nie ma albo jest za długie.
+ * @param body EN: Form body.
+ *             PL: Treść formularza.
+ * @param key  EN: Field name.
+ *             PL: Nazwa pola.
+ * @param[out] out  EN: Buffer for the value.
+ *                  PL: Bufor na wartość.
+ * @param size EN: Buffer size.
+ *             PL: Rozmiar bufora.
+ * @return EN: false when the field is missing or too long.
+ *         PL: false, gdy pola nie ma albo jest za długie.
  */
 static bool form_value(const char *body, const char *key, char *out, size_t size)
 {
@@ -444,15 +449,15 @@ static bool form_value(const char *body, const char *key, char *out, size_t size
 }
 
 /**
- * @brief Checks whether a form field has the value 1. \n
- *        Sprawdza, czy pole formularza ma wartość 1.
+ * @brief EN: Checks whether a form field has the value 1.
+ *        PL: Sprawdza, czy pole formularza ma wartość 1.
  *
- * @param[in] body Form body. \n
- *                 Treść formularza.
- * @param[in] key  Field name. \n
- *                 Nazwa pola.
- * @return         true when the option is selected. \n
- *                 true, gdy opcja jest zaznaczona.
+ * @param body EN: Form body.
+ *             PL: Treść formularza.
+ * @param key  EN: Field name.
+ *             PL: Nazwa pola.
+ * @return EN: true when the option is selected.
+ *         PL: true, gdy opcja jest zaznaczona.
  */
 static bool form_flag(const char *body, const char *key)
 {
@@ -461,13 +466,13 @@ static bool form_flag(const char *body, const char *key)
 }
 
 /**
- * @brief Checks and saves new Wi-Fi settings, then switches the network (POST /api/wifi). \n
- *        Sprawdza i zapisuje nowe ustawienia Wi-Fi, a potem przełącza sieć (POST /api/wifi).
+ * @brief EN: Checks and saves new Wi-Fi settings, then switches the network (POST /api/wifi).
+ *        PL: Sprawdza i zapisuje nowe ustawienia Wi-Fi, a potem przełącza sieć (POST /api/wifi).
  *
- * @param[in] req HTTP request. \n
- *                Żądanie HTTP.
- * @return        ESP_OK or an error code. \n
- *                ESP_OK albo kod błędu.
+ * @param req EN: HTTP request.
+ *            PL: Żądanie HTTP.
+ * @return EN: ESP_OK or an error code.
+ *         PL: ESP_OK albo kod błędu.
  */
 static esp_err_t on_wifi_post(httpd_req_t *req)
 {
@@ -519,7 +524,8 @@ static esp_err_t on_wifi_post(httpd_req_t *req)
         }
         strcpy(stored, password);
     } else if (!same_network || !stored[0]) {
-        // Puste pole zostawia dotychczasowe haslo, ale tylko w tej samej sieci.
+        // EN: An empty field keeps the previous password, but only for the same network.
+        // PL: Puste pole zostawia dotychczasowe hasło, ale tylko w tej samej sieci.
         return send_text(req, "400 Bad Request", "errPassEmpty");
     }
 
@@ -527,19 +533,20 @@ static esp_err_t on_wifi_post(httpd_req_t *req)
         return send_text(req, "500 Internal Server Error", "errSave");
     }
     ESP_RETURN_ON_ERROR(send_text(req, "200 OK", "OK"), TAG, "response");
-    // Odpowiedz musi zdazyc wyjsc, zanim siec sie przelaczy.
+    // EN: The response has to leave before the network is switched.
+    // PL: Odpowiedź musi zdążyć wyjść, zanim sieć się przełączy.
     vTaskDelay(pdMS_TO_TICKS(500));
     return wifi_apply();
 }
 
 /**
- * @brief Searches for networks and sends their list (GET /api/scan). \n
- *        Szuka sieci i wysyła ich listę (GET /api/scan).
+ * @brief EN: Searches for networks and sends their list (GET /api/scan).
+ *        PL: Szuka sieci i wysyła ich listę (GET /api/scan).
  *
- * @param[in] req HTTP request. \n
- *                Żądanie HTTP.
- * @return        ESP_OK or an error code. \n
- *                ESP_OK albo kod błędu.
+ * @param req EN: HTTP request.
+ *            PL: Żądanie HTTP.
+ * @return EN: ESP_OK or an error code.
+ *         PL: ESP_OK albo kod błędu.
  */
 static esp_err_t on_scan(httpd_req_t *req)
 {
@@ -561,7 +568,8 @@ static esp_err_t on_scan(httpd_req_t *req)
     httpd_resp_set_type(req, "application/json");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
     httpd_resp_sendstr_chunk(req, "[");
-    // Lista jest ulozona od najsilniejszego sygnalu.
+    // EN: The list starts with the strongest signal.
+    // PL: Lista jest ułożona od najsilniejszego sygnału.
     for (int i = 0; i < count; i++) {
         bool repeated = list[i].ssid[0] == 0;
         for (int j = 0; j < i && !repeated; j++) {
@@ -582,11 +590,11 @@ static esp_err_t on_scan(httpd_req_t *req)
 }
 
 /**
- * @brief Restarts the device (POST /api/restart). Does not return. \n
- *        Restartuje urządzenie (POST /api/restart). Nie wraca.
+ * @brief EN: Restarts the device (POST /api/restart). Does not return.
+ *        PL: Restartuje urządzenie (POST /api/restart). Nie wraca.
  *
- * @param[in] req HTTP request. \n
- *                Żądanie HTTP.
+ * @param req EN: HTTP request.
+ *            PL: Żądanie HTTP.
  */
 static esp_err_t on_restart(httpd_req_t *req)
 {
@@ -597,6 +605,8 @@ static esp_err_t on_restart(httpd_req_t *req)
 
 esp_err_t webpad_init(void)
 {
+    /** EN: Addresses served by the program and their functions.
+     *  PL: Adresy obsługiwane przez program i ich funkcje. */
     static const httpd_uri_t handlers[] = {
         { .uri = "/", .method = HTTP_GET, .handler = on_page },
         { .uri = "/settings", .method = HTTP_GET, .handler = on_page },
@@ -610,8 +620,10 @@ esp_err_t webpad_init(void)
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
     httpd_handle_t server;
 
-    config.core_id = 0;         // na rdzeniu 1 dziala gra
-    config.task_priority = 6;   // nad zadaniem ekranu, zeby pad reagowal od razu
+    config.core_id = 0;         // EN: the game runs on core 1 PL: na rdzeniu 1 działa gra
+    // EN: Above the display task, so that the pad reacts at once.
+    // PL: Nad zadaniem ekranu, żeby pad reagował od razu.
+    config.task_priority = 6;
     config.stack_size = 6144;
     config.max_open_sockets = 5;
     config.lru_purge_enable = true;

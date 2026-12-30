@@ -22,6 +22,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 // common.c -- misc functions used in client and server
 
 #include "quakedef.h"
+/* QBox change:
+ * EN: MAIN_DIR from the settings of the program.
+ * PL: MAIN_DIR z ustawień programu. */
 #include "config.h"
 
 #define NUM_SAFE_ARGVS  7
@@ -1697,6 +1700,9 @@ void COM_AddGameDirectory (char *dir)
 	char                    pakfile[MAX_OSPATH];
 
 	strcpy (com_gamedir, dir);
+	/* QBox change:
+	 * EN: Creates save/ and config/ on the card if they are missing.
+	 * PL: Tworzy na karcie save/ i config/, jeśli ich nie ma. */
 	Sys_PrepareGameDir (dir);
 
 //
@@ -1707,7 +1713,9 @@ void COM_AddGameDirectory (char *dir)
 	search->next = com_searchpaths;
 	com_searchpaths = search;
 
-// config.cfg i autoexec.cfg sa w osobnym podkatalogu
+/* QBox change:
+ * EN: config.cfg and autoexec.cfg are in a separate subdirectory.
+ * PL: config.cfg i autoexec.cfg są w osobnym podkatalogu. */
 	search = Hunk_Alloc (sizeof(searchpath_t));
 	sprintf (search->filename, "%s/"CONFIG_DIR, dir);
 	search->next = com_searchpaths;
@@ -1715,8 +1723,10 @@ void COM_AddGameDirectory (char *dir)
 
 //
 // add any pak files in the format pak/pak0.pak pak/pak1.pak, ...
-// (oryginal szuka ich bezposrednio w katalogu gry)
 //
+/* QBox change:
+ * EN: PAK files are in the pak/ subdirectory. The original looks for them directly in the game directory.
+ * PL: Pliki PAK są w podkatalogu pak/. Oryginał szuka ich bezpośrednio w katalogu gry. */
 	for (i=0 ; ; i++)
 	{
 		sprintf (pakfile, "%s/pak/pak%i.pak", dir, i);

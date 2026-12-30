@@ -64,9 +64,12 @@ extern	vec3_t	vpn, base_vpn;
 extern	vec3_t	vright, base_vright;
 extern	entity_t		*currententity;
 
-#define NUMSTACKEDGES		OPT_NUM_EDGES	// oryginalnie 2400
+/* QBox change:
+ * EN: The limits come from port/quake_opt.h, in the original they are 2400 edges and 800 walls.
+ * PL: Limity pochodzą z port/quake_opt.h, w oryginale to 2400 krawędzi i 800 ścian. */
+#define NUMSTACKEDGES		OPT_NUM_EDGES
 #define	MINEDGES			NUMSTACKEDGES
-#define NUMSTACKSURFACES	OPT_NUM_SURFS	// oryginalnie 800
+#define NUMSTACKSURFACES	OPT_NUM_SURFS
 #define MINSURFACES			NUMSTACKSURFACES
 #define	MAXSPANS			3000
 

@@ -55,13 +55,17 @@ static void	(*surfmiptable[4])(void) = {
 
 unsigned		blocklights[18*18];
 
-/*
-===============
-R_NearestSample
-
-Odleglosc od swiatla do najblizszej kolumny albo wiersza siatki oswietlenia
-===============
-*/
+/** QBox change: new function.
+ * @brief EN: Computes the distance from the light to the nearest column or row of the light grid.
+ *        PL: Liczy odległość od światła do najbliższej kolumny albo wiersza siatki oświetlenia.
+ *
+ * @param local EN: Position of the light on the wall in one axis.
+ *              PL: Położenie światła na ścianie w jednej osi.
+ * @param count EN: Number of columns or rows, every 16 units.
+ *              PL: Liczba kolumn albo wierszy, co 16 jednostek.
+ * @return EN: Distance, not negative.
+ *         PL: Odległość, nieujemna.
+ */
 static int R_NearestSample (float local, int count)
 {
 	int			i, d, best;
@@ -78,15 +82,12 @@ static int R_NearestSample (float local, int count)
 	return best;
 }
 
-/*
-===============
-R_DynamicLightReaches
-
-OPT: czy ktores swiatlo rozjasnia choc jeden punkt siatki tej sciany.
-Obliczenia musza byc takie same jak w R_AddDynamicLights. Tam odleglosc rosnie
-z sd i td, wiec wystarczy sprawdzic najblizsza kolumne i najblizszy wiersz.
-===============
-*/
+/* QBox change:
+ * EN: New function, described in r_local.h. The computations must be the same as in R_AddDynamicLights.
+ *     The distance there grows with sd and td, so it is enough to check the nearest column and the
+ *     nearest row.
+ * PL: Nowa funkcja, opisana w r_local.h. Obliczenia muszą być takie same jak w R_AddDynamicLights. Tam
+ *     odległość rośnie z sd i td, więc wystarczy sprawdzić najbliższą kolumnę i najbliższy wiersz. */
 qboolean R_DynamicLightReaches (msurface_t *surf)
 {
 	int			lnum, i;

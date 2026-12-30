@@ -1,7 +1,7 @@
 /**
- * @file
- * @brief Texts of the web page in French. PL.h describes the format. \n
- *        Napisy strony WWW po francusku. Opis formatu jest w PL.h.
+ * @file FR.h
+ * @brief EN: Texts of the web page in French. PL.h describes the format.
+ *        PL: Napisy strony WWW po francusku. Opis formatu jest w PL.h.
  */
 
 R"JSON({

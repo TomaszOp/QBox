@@ -22,6 +22,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 // snd_mix.c -- portable code to mix sounds for snd_dma.c
 
 #include "quakedef.h"
+/* QBox change:
+ * EN: SOUND_VOLUME from the settings of the program.
+ * PL: SOUND_VOLUME z ustawień programu. */
 #include "config.h"
 
 #ifdef _WIN32
@@ -36,7 +39,9 @@ int		snd_scaletable[32][256];
 int 	*snd_p, snd_linear_count, snd_vol;
 short	*snd_out;
 
-// Do [diag]: najglosniejsza probka od ostatniego logu, 32767 = pelna skala
+/* QBox change:
+ * EN: Loudest sample since the last diagnostic log, 32767 = full scale.
+ * PL: Najgłośniejsza próbka od ostatniego logu diagnostyki, 32767 = pełna skala. */
 int		diag_sound_peak;
 
 void Snd_WriteLinearBlastStereo16 (void);
@@ -66,6 +71,9 @@ void Snd_WriteLinearBlastStereo16 (void)
 		else
 			snd_out[i+1] = val;
 
+		/* QBox change:
+		 * EN: Looks for the loudest sample. Only positive ones are checked, that is enough for the log.
+		 * PL: Szuka najgłośniejszej próbki. Sprawdza tylko dodatnie, do logu to wystarczy. */
 		if (snd_out[i] > peak)
 			peak = snd_out[i];
 		if (snd_out[i+1] > peak)
@@ -87,6 +95,9 @@ void S_TransferStereo16 (int endtime)
 	HRESULT	hresult;
 #endif
 	
+	/* QBox change:
+	 * EN: SOUND_VOLUME turns down the whole slider from the menu.
+	 * PL: SOUND_VOLUME ścisza cały suwak z menu. */
 	snd_vol = volume.value*256*SOUND_VOLUME/100;
 
 	snd_p = (int *) paintbuffer;
@@ -278,7 +289,7 @@ void S_PaintChannels(int endtime)
 	channel_t *ch;
 	sfxcache_t	*sc;
 	int		ltime, count;
-	int		painted;		// OPT (MG24Quake): limit dzwiekow miksowanych naraz
+	int		painted;		// QBox change, EN: sounds mixed so far PL: liczba już zmiksowanych dźwięków
 
 	while (paintedtime < endtime)
 	{
@@ -299,6 +310,9 @@ void S_PaintChannels(int endtime)
 				continue;
 			if (!ch->leftvol && !ch->rightvol)
 				continue;
+			/* QBox change:
+			 * EN: Limit of sounds mixed at a time. The solution comes from MG24Quake.
+			 * PL: Limit dźwięków miksowanych naraz. Rozwiązanie pochodzi z MG24Quake. */
 #if OPT_MAX_SOUNDS
 			if (painted >= OPT_MAX_SOUNDS)
 				break;

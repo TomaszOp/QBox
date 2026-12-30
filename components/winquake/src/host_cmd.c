@@ -513,6 +513,9 @@ void Host_Savegame_f (void)
 		}
 	}
 
+	/* QBox change:
+	 * EN: Saved games are in save/.
+	 * PL: Zapisy gry są w save/. */
 	sprintf (name, "%s/"SAVE_DIR"/%s", com_gamedir, Cmd_Argv(1));
 	COM_DefaultExtension (name, ".sav");
 	
@@ -584,6 +587,9 @@ void Host_Loadgame_f (void)
 
 	cls.demonum = -1;		// stop demo loop in case this fails
 
+	/* QBox change:
+	 * EN: Saved games are in save/.
+	 * PL: Zapisy gry są w save/. */
 	sprintf (name, "%s/"SAVE_DIR"/%s", com_gamedir, Cmd_Argv(1));
 	COM_DefaultExtension (name, ".sav");
 	

@@ -282,8 +282,13 @@ surfcache_t *D_CacheSurface (msurface_t *surface, int miplevel)
 //
 	cache = surface->cachespots[miplevel];
 
-// OPT: R_MarkLights sprawdza tylko plaszczyzne sciany. Bez tego sciany, do
-// ktorych swiatlo nie siega, bylyby oswietlane od nowa w kazdej klatce.
+/* QBox change:
+ * EN: The surface is lit again only if a dynamic light really reaches it. R_MarkLights
+ *     checks only the distance from the plane of the surface, so without this test
+ *     surfaces out of reach of the light would be rebuilt in every frame.
+ * PL: Ściana jest oświetlana od nowa tylko wtedy, gdy światło dynamiczne naprawdę do niej
+ *     dociera. R_MarkLights sprawdza tylko odległość od płaszczyzny ściany, więc bez tego
+ *     ściany poza zasięgiem światła byłyby przeliczane w każdej klatce. */
 	lit = surface->dlightframe == r_framecount && R_DynamicLightReaches (surface);
 
 	if (cache && !cache->dlight && !lit

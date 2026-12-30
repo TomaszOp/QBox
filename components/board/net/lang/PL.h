@@ -1,14 +1,14 @@
 /**
- * @file
- * @brief Texts of the web page in Polish. One file is one language. \n
- *        Napisy strony WWW po polsku. Jeden plik to jeden język.
+ * @file PL.h
+ * @brief EN: Texts of the web page in Polish. One file is one language.
+ *        PL: Napisy strony WWW po polsku. Jeden plik to jeden język.
  *
- * New language: copy this file, for example as IT.h, translate the texts on the right and set
+ * EN: New language: copy this file, for example as IT.h, translate the texts on the right and set
  * WEB_LANGUAGE to IT in include/config.h. Do not change the keys on the left. {0}, {1} and {2} are
  * the places where the page inserts values. "lang" is the language code for the browser. The file
  * must be saved as UTF-8.
  *
- * Nowy język: skopiuj ten plik jako np. IT.h, przetłumacz teksty po prawej stronie i ustaw
+ * PL: Nowy język: skopiuj ten plik jako np. IT.h, przetłumacz teksty po prawej stronie i ustaw
  * WEB_LANGUAGE na IT w include/config.h. Kluczy po lewej nie zmieniaj. {0}, {1} i {2} to miejsca, w
  * które strona wstawia wartości. "lang" to kod języka dla przeglądarki. Plik musi być zapisany w
  * UTF-8.

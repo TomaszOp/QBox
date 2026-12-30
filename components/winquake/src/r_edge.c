@@ -665,8 +665,11 @@ Each surface has a linked list of its visible spans
 void R_ScanEdges (void)
 {
 	int		iv, bottom;
+	/* QBox change:
+	 * EN: The span list is allocated once in port/vid_esp32.c, in the original it is on the stack.
+	 * PL: Lista odcinków jest przydzielana raz w port/vid_esp32.c, w oryginale leży na stosie. */
 #if OPT_FAST_EDGES
-	extern byte	*opt_spans;		// port/vid_esp32.c
+	extern byte	*opt_spans;
 	byte	*basespans = opt_spans;
 #else
 	byte	basespans[MAXSPANS*sizeof(espan_t)+CACHE_SIZE];

@@ -74,6 +74,9 @@ void D_DrawParticle (particle_t *pparticle)
 
 // project the point
 // FIXME: preadjust xcenter and ycenter
+	/* QBox change:
+	 * EN: 1/x is computed by the FPU (R_Recip) instead of a slow software division.
+	 * PL: 1/x liczy FPU (R_Recip) zamiast wolnego programowego dzielenia. */
 	zi = R_Recip (transformed[2]);
 	u = (int)(xcenter + zi * transformed[0] + 0.5);
 	v = (int)(ycenter - zi * transformed[1] + 0.5);

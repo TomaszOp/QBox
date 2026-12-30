@@ -23,6 +23,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "quakedef.h"
 #include "r_local.h"
 
+/* QBox change:
+ * EN: The limit comes from port/quake_opt.h, in the original it is 2048.
+ * PL: Limit pochodzi z port/quake_opt.h, w oryginale to 2048. */
 #define MAX_PARTICLES			OPT_MAX_PARTICLES	// default max # of particles at one
 										//  time
 #define ABSOLUTE_MIN_PARTICLES	512		// no fewer than this no matter what's
