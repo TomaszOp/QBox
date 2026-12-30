@@ -1,0 +1,19 @@
+# Zmienne silnika do PSRAM, najgoretszy kod renderera do pamieci wewnetrznej.
+# Gdy zabraknie IRAM, usun kilka wpisow noflash_text od dolu.
+
+[scheme:quake_psram_bss]
+entries:
+    bss -> extern_ram
+    common -> extern_ram
+
+[mapping:winquake]
+archive: libwinquake.a
+entries:
+    * (quake_psram_bss)
+    d_scan (noflash_text)
+    r_edge (noflash_text)
+    r_surf (noflash_text)
+    d_edge (noflash_text)
+    d_polyse (noflash_text)
+    r_draw (noflash_text)
+    r_alias (noflash_text)
